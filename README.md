@@ -59,11 +59,10 @@ http://localhost:5173
 
 ## 📸 Screenshots
 
-<img width="1896" height="863" alt="Screenshot 2026-08-02 164031" src="https://github.com/user-attachments/assets/b0677fd7-faf0-4de1-b77d-ea2068f51ee1" />
+<img width="1897" height="861" alt="Screenshot 2026-08-14 220940" src="https://github.com/user-attachments/assets/215375d5-0227-4cf4-a427-0d33e6cf63bd" />
 
+<img width="1897" height="854" alt="Screenshot 2026-08-14 221039" src="https://github.com/user-attachments/assets/105f0a49-e1f6-473b-bb39-1d45d076b8e4" />
 
-
-<img width="1899" height="863" alt="Screenshot 2026-08-02 164304" src="https://github.com/user-attachments/assets/d6f97a49-d7bc-450b-b229-e0856a33561c" />
 
 
 ##
