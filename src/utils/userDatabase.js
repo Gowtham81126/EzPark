@@ -7,6 +7,38 @@ const STORAGE_KEYS = {
   BOOKINGS: 'parkeasy_bookings'
 }
 
+// Sample profiles for quick login on the login page
+export const SAMPLE_PROFILES = [
+  {
+    label: 'Gowtham',
+    phoneNumber: '9876500001',
+    password: 'password123',
+    user: {
+      name: 'Gowtham',
+      gender: 'male',
+      phoneNumber: '9876500001',
+      password: 'password123',
+      dateOfBirth: '1995-05-15',
+      aadharNumber: '234567890123',
+      role: 'driver'
+    }
+  },
+  {
+    label: 'Samuel',
+    phoneNumber: '9876500002',
+    password: 'password123',
+    user: {
+      name: 'Samuel',
+      gender: 'male',
+      phoneNumber: '9876500002',
+      password: 'password123',
+      dateOfBirth: '1992-11-08',
+      aadharNumber: '345678901234',
+      role: 'owner'
+    }
+  }
+]
+
 // Helper function to get data from localStorage
 const getFromStorage = (key) => {
   try {
@@ -151,6 +183,28 @@ export const userDatabase = {
   // Clear all users (for testing purposes)
   clearAllUsers: async () => {
     return saveToStorage(STORAGE_KEYS.USERS, [])
+  },
+
+  // Seed sample profiles if they don't already exist
+  ensureSampleUsers: async () => {
+    try {
+      const users = getFromStorage(STORAGE_KEYS.USERS)
+      for (const profile of SAMPLE_PROFILES) {
+        const exists = users.some(u => u.phoneNumber === profile.phoneNumber)
+        if (!exists) {
+          users.push({
+            id: `u_${profile.phoneNumber}`,
+            ...profile.user,
+            createdAt: new Date().toISOString()
+          })
+        }
+      }
+      saveToStorage(STORAGE_KEYS.USERS, users)
+      return { success: true }
+    } catch (error) {
+      console.error('Error seeding sample users:', error)
+      return { success: false, error: 'Failed to seed sample users' }
+    }
   },
 
 

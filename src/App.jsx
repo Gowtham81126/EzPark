@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useStore, BookingStatus } from './store/useStore'
+import { userDatabase } from './utils/userDatabase'
 import Navbar from './components/Navbar'
 import ErrorBoundary from './components/ErrorBoundary'
 import LandingPage from './pages/LandingPage'
@@ -32,6 +33,7 @@ function App() {
     initializeBookings()
     initializeParkingSlots()
     initializeDriverLocation()
+    userDatabase.ensureSampleUsers()
   }, [])
 
   // Check if current user is a driver with confirmed bookings

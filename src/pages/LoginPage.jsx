@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore'
-import { userDatabase } from '../utils/userDatabase'
+import { userDatabase, SAMPLE_PROFILES } from '../utils/userDatabase'
 
 function LoginPage() {
   const [phoneNumber, setPhoneNumber] = useState('')
@@ -60,6 +60,28 @@ function LoginPage() {
               {error}
             </div>
           )}
+
+          <div>
+            <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2 text-center">
+              Demo profiles — tap to autofill
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {SAMPLE_PROFILES.map((profile, index) => (
+                <button
+                  key={profile.phoneNumber}
+                  type="button"
+                  onClick={() => {
+                    setPhoneNumber(profile.phoneNumber)
+                    setPassword(profile.password)
+                    setError('')
+                  }}
+                  className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                >
+                  Profile {index + 1}: {profile.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
