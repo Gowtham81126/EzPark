@@ -48,14 +48,30 @@ export const userDatabase = {
     }
   },
 
+  // Check if Aadhaar number is already registered
+  isAadhaarUnique: async (aadharNumber) => {
+    try {
+      const users = getFromStorage(STORAGE_KEYS.USERS)
+      return !users.some(user => user.aadharNumber === aadharNumber)
+    } catch (error) {
+      console.error('Error checking Aadhaar uniqueness:', error)
+      return false
+    }
+  },
+
   // Add a new user
   addUser: async (userData) => {
     try {
       const users = getFromStorage(STORAGE_KEYS.USERS)
-      
+
       // Check phone number uniqueness
       if (users.some(user => user.phoneNumber === userData.phoneNumber)) {
         return { success: false, error: 'Phone number already registered' }
+      }
+
+      // Check Aadhaar number uniqueness
+      if (userData.aadharNumber && users.some(user => user.aadharNumber === userData.aadharNumber)) {
+        return { success: false, error: 'Aadhaar number already registered' }
       }
 
       // Create user object with ID and timestamp

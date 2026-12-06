@@ -9,7 +9,8 @@ function SignupPage() {
     gender: '',
     phoneNumber: '',
     password: '',
-    dateOfBirth: ''
+    dateOfBirth: '',
+    aadharNumber: ''
   })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
@@ -25,6 +26,11 @@ function SignupPage() {
     if (name === 'name' && value.length > 0) {
       processedValue = value.charAt(0).toUpperCase() + value.slice(1)
     }
+
+    // Allow digits only for Aadhaar number
+    if (name === 'aadharNumber') {
+      processedValue = value.replace(/[^0-9]/g, '')
+    }
     
     setFormData({
       ...formData,
@@ -37,9 +43,16 @@ function SignupPage() {
     setError('')
 
     // Validate all fields
-    if (!formData.name.trim() || !formData.gender || !formData.phoneNumber.trim() || 
-        !formData.password.trim() || !formData.dateOfBirth) {
+    if (!formData.name.trim() || !formData.gender || !formData.phoneNumber.trim() ||
+        !formData.password.trim() || !formData.dateOfBirth || !formData.aadharNumber) {
       setError('Please fill in all fields')
+      return
+    }
+
+    // Validate Aadhaar number format (12 digits)
+    const aadharRegex = /^[0-9]{12}$/
+    if (!aadharRegex.test(formData.aadharNumber)) {
+      setError('Aadhaar number must be 12 digits')
       return
     }
 
@@ -71,13 +84,21 @@ function SignupPage() {
       return
     }
 
+    // Check Aadhaar number uniqueness
+    const isAadharUnique = await userDatabase.isAadhaarUnique(formData.aadharNumber)
+    if (!isAadharUnique) {
+      setError('This Aadhaar number is already registered')
+      return
+    }
+
     // Save user to database
     const result = await userDatabase.addUser({
       name: formData.name.trim(),
       gender: formData.gender,
       phoneNumber: formData.phoneNumber.trim(),
       password: formData.password,
-      dateOfBirth: formData.dateOfBirth
+      dateOfBirth: formData.dateOfBirth,
+      aadharNumber: formData.aadharNumber
     })
 
     if (result.success) {
@@ -179,6 +200,22 @@ function SignupPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
+              Aadhaar Card Number
+            </label>
+            <input
+              type="text"
+              name="aadharNumber"
+              value={formData.aadharNumber}
+              onChange={handleChange}
+              placeholder="Enter 12-digit Aadhaar number"
+              maxLength={12}
+              inputMode="numeric"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Password
             </label>
             <div className="relative">
@@ -224,11 +261,11 @@ function SignupPage() {
 
           <button
             type="submit"
-            disabled={!formData.name.trim() || !formData.gender || !formData.phoneNumber.trim() || 
-                     !formData.password.trim() || !formData.dateOfBirth || success}
+            disabled={!formData.name.trim() || !formData.gender || !formData.phoneNumber.trim() ||
+                     !formData.password.trim() || !formData.dateOfBirth || !formData.aadharNumber || success}
             className={`w-full py-3 rounded-lg text-sm font-semibold transition-all ${
-              formData.name.trim() && formData.gender && formData.phoneNumber.trim() && 
-              formData.password.trim() && formData.dateOfBirth && !success
+              formData.name.trim() && formData.gender && formData.phoneNumber.trim() &&
+              formData.password.trim() && formData.dateOfBirth && formData.aadharNumber && !success
                 ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
