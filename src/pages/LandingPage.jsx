@@ -112,8 +112,8 @@ function LandingPage() {
       detail: 'A unique one-time password is generated for every confirmed booking. The driver presents it on arrival — the slot is handed over only after the code matches, eliminating unauthorized access entirely.',
     },
     {
-      label: 'Phone-verified identities',
-      detail: 'Every driver and owner on EzPark registers with a verified phone number. There are no anonymous users — every person on the platform is accountable, traceable, and real.',
+      label: 'User-verified identities',
+      detail: 'Every driver and owner on EzPark registers with a verified phone number, Aadhaar number, vehicle number, and RC book. There are no anonymous users — every person and every vehicle on the platform is accountable, traceable, and real.',
     },
     {
       label: 'Time-locked slot access',
