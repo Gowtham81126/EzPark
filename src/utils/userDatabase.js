@@ -19,7 +19,6 @@ export const SAMPLE_PROFILES = [
       phoneNumber: '9876500001',
       password: 'password123',
       dateOfBirth: '1995-05-15',
-      aadharNumber: '234567890123',
       role: 'driver'
     }
   },
@@ -33,7 +32,6 @@ export const SAMPLE_PROFILES = [
       phoneNumber: '9876500002',
       password: 'password123',
       dateOfBirth: '1992-11-08',
-      aadharNumber: '345678901234',
       role: 'owner'
     }
   }
@@ -80,17 +78,6 @@ export const userDatabase = {
     }
   },
 
-  // Check if Aadhaar number is already registered
-  isAadhaarUnique: async (aadharNumber) => {
-    try {
-      const users = getFromStorage(STORAGE_KEYS.USERS)
-      return !users.some(user => user.aadharNumber === aadharNumber)
-    } catch (error) {
-      console.error('Error checking Aadhaar uniqueness:', error)
-      return false
-    }
-  },
-
   // Add a new user
   addUser: async (userData) => {
     try {
@@ -99,11 +86,6 @@ export const userDatabase = {
       // Check phone number uniqueness
       if (users.some(user => user.phoneNumber === userData.phoneNumber)) {
         return { success: false, error: 'Phone number already registered' }
-      }
-
-      // Check Aadhaar number uniqueness
-      if (userData.aadharNumber && users.some(user => user.aadharNumber === userData.aadharNumber)) {
-        return { success: false, error: 'Aadhaar number already registered' }
       }
 
       // Create user object with ID and timestamp
