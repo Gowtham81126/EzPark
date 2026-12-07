@@ -91,7 +91,7 @@ function ContactPage() {
               </div>
               <div>
                 <p className="text-sm font-semibold text-gray-700 mb-0.5">Built by</p>
-                <p className="text-gray-500 text-sm">Gowtham</p>
+                <p className="text-gray-500 text-sm">Gowtham S</p>
               </div>
             </div>
           </div>
