@@ -4,8 +4,6 @@ EzPark is a peer-to-peer parking marketplace that connects drivers looking for c
 
 With real-time availability, GPS tracking, transparent pricing, automated billing, and a seamless booking lifecycle, EzPark makes parking smarter, simpler, and more accessible.
 
-**GitHub Repository:** [https://github.com/Gowtham81126/EzPark](https://github.com/Gowtham81126/EzPark)
-
 ---
 
 ## ✨ Features
