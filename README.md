@@ -258,5 +258,5 @@ The application automatically initializes the following demo accounts on first l
 <p align="center">
   <b>Developed by Gowtham S</b>
   <br/>
-  © 2026 EzPark.
+  © 2026 EzPark
 </p>
