@@ -31,7 +31,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ### 📸 Application Screenshots
 
-Explore the EzPark application interface and its key features.
+**Explore the EzPark application interface and its key features.**
 
 ### 🏠 Landing Page
 
