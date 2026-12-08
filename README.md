@@ -29,15 +29,15 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ---
 
-📸 Application Screenshots
+### 📸 Application Screenshots
 
 Explore the EzPark application interface and its key features.
 
-🏠 Landing Page
+### 🏠 Landing Page
 
 <img width="1897" height="861" alt="ezpark-landing" src="https://github.com/user-attachments/assets/538b0751-829d-4a91-83ba-fffe98b75192" />
 
-🔐 Dashboard
+### 📊 Dashboard
 
 <img width="1898" height="864" alt="ezpark-dashboard" src="https://github.com/user-attachments/assets/b2bd133e-6a44-43dd-8f2f-34e6caa12011" />
 
