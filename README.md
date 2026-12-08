@@ -239,8 +239,6 @@ The application automatically initializes the following demo accounts on first l
 - **AI-Based Dynamic Pricing** – Introduce intelligent pricing based on parking demand, location, and availability.
 - **Platform Fee & Vehicle Insurance Fund** – Introduce a small platform fee on every successful parking transaction, allocating a predefined portion towards a vehicle insurance support fund to help eligible users access insurance benefits.
 - **Vehicle Insurance Integration** – Partner with authorized insurance companies to provide affordable insurance plans, policy renewal reminders, and insurance management.
-- **Insurance Verification System** – Verify vehicle insurance policies through authorized insurance providers.
-- **Insurance Benefits Dashboard** – Allow users to view their insurance contributions, eligible benefits, policy details, and renewal dates.
 
 ---
 
