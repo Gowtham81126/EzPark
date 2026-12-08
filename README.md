@@ -245,17 +245,7 @@ The application automatically initializes the following demo accounts on first l
 ---
 
 <p align="center">
-  <b>EzPark – Making Parking Smarter, Easier, and More Accessible.</b>
+  <b>Developed by Gowtham</b>
   <br/>
-  Find a Spot. Book with Confidence. Park with Ease. 🚗
-  <br/><br/>
-  <a href="https://github.com/Gowtham81126/EzPark">GitHub Repository</a>
-</p>
-
----
-
-<p align="center">
-  <b>Developed with ❤️ by Gowtham</b>
-  <br/>
-  © 2026 EzPark. All Rights Reserved.
+  © 2026 EzPark.
 </p>
