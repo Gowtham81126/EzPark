@@ -1,7 +1,5 @@
 # 🚗 EzPark – Peer-to-Peer Parking Marketplace
 
-**Find. Book. Park. Earn.**
-
 EzPark is a peer-to-peer parking marketplace that connects drivers looking for convenient parking spaces with owners who want to monetize their unused parking areas. Drivers can discover nearby parking slots, make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
 
 With real-time availability, GPS tracking, transparent pricing, automated billing, and a seamless booking lifecycle, EzPark makes parking smarter, simpler, and more accessible.
