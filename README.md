@@ -251,3 +251,11 @@ The application automatically initializes the following demo accounts on first l
   <br/><br/>
   <a href="https://github.com/Gowtham81126/EzPark">GitHub Repository</a>
 </p>
+
+---
+
+<p align="center">
+  <b>Developed with ❤️ by Gowtham</b>
+  <br/>
+  © 2026 EzPark. All Rights Reserved.
+</p>
