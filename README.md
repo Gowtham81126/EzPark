@@ -27,6 +27,13 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 - **Flexible Availability Management** – Open or close parking slots whenever needed, with instant availability updates.
 - **Automated Billing** – Calculate overtime charges, grace periods, and fairness adjustments automatically.
 
+### 🛡️ Security features
+
+- **Identity & Digital KYC Verification** – Integrate consent-based Aadhaar verification and secure KYC processes through authorized services to validate driver and parking owner identities.
+- **Vehicle & Document Verification** – Verify vehicle registration numbers and RC details through authorized government platforms and APIs such as VAHAN to ensure vehicle ownership and parking access authenticity.
+- **Platform Fee & Vehicle Insurance Fund** – Introduce a small platform fee on every successful parking transaction, allocating a predefined portion towards a vehicle insurance support fund to help eligible users access insurance benefits.
+- **Vehicle Insurance Integration** – Partner with authorized insurance companies to provide affordable insurance plans, policy renewal reminders, and insurance management.
+
 ---
 
 ### 📸 Application Screenshots
@@ -233,25 +240,6 @@ The application automatically initializes the following demo accounts on first l
 | `npm run dev` | Start the Vite development server |
 | `npm run build` | Generate an optimized production build |
 | `npm run preview` | Preview the production build locally |
-
----
-
-## 🔮 Future Enhancements
-
-- **Aadhaar-Based Identity Verification** – Integrate consent-based Aadhaar verification to validate driver and parking owner identities through authorized services.
-- **Vehicle Number Verification** – Verify vehicle registration numbers to ensure that only authorized vehicles use reserved parking spaces.
-- **RC Book Verification** – Allow users to submit their Registration Certificate (RC) details to validate vehicle ownership.
-- **Government Portal Integration** – Integrate with authorized government platforms and APIs, such as VAHAN, for vehicle registration verification.
-- **Digital KYC Verification** – Implement a secure Know Your Customer (KYC) process for drivers and parking owners.
-- **Automated Document Verification** – Validate identity documents and vehicle registration certificates through authorized verification services.
-- **Fraud Detection System** – Identify suspicious accounts, duplicate registrations, fake vehicle details, and unauthorized booking activities.
-- **QR Code-Based Parking Access** – Introduce QR code scanning for additional parking entry and exit verification.
-- **Secure Online Payments** – Integrate trusted payment gateways for seamless digital transactions.
-- **Cloud-Based Database** – Migrate local data storage to a centralized database with secure backups.
-- **Advanced GPS Tracking** – Improve real-time vehicle tracking and location accuracy.
-- **AI-Based Dynamic Pricing** – Introduce intelligent pricing based on parking demand, location, and availability.
-- **Platform Fee & Vehicle Insurance Fund** – Introduce a small platform fee on every successful parking transaction, allocating a predefined portion towards a vehicle insurance support fund to help eligible users access insurance benefits.
-- **Vehicle Insurance Integration** – Partner with authorized insurance companies to provide affordable insurance plans, policy renewal reminders, and insurance management.
 
 ---
 
