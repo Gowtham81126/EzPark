@@ -5,6 +5,7 @@ import { updateSlotAvailability } from '../utils/slotAvailabilityManager'
 import { calculatePaymentBreakdown, formatPaymentAmount } from '../utils/paymentCalculator'
 import { calculateOvertimeRates } from '../utils/overstayCalculator'
 import { userDatabase } from '../utils/userDatabase'
+import { PARKING_CATEGORIES, getParkingCategory } from '../utils/parkingCategories'
 
 const useStore = create((set, get) => ({
   currentUser: null,
@@ -339,9 +340,17 @@ const useStore = create((set, get) => ({
     }
 
     const booking = createBooking({ driverId, ownerId, slotId, durationMinutes, driverLocation })
+    if (!booking) {
+      return null
+    }
+
+    const bookingWithCategory = {
+      ...booking,
+      parkingCategory: getParkingCategory(slot),
+    }
 
     // Persist booking to API
-    const apiResult = await userDatabase.createBooking(booking)
+    const apiResult = await userDatabase.createBooking(bookingWithCategory)
     if (!apiResult.success) {
       console.error('[Store] ❌ Failed to persist booking to API:', apiResult.error)
       addSystemLog({
@@ -1323,7 +1332,7 @@ const useStore = create((set, get) => ({
     return { success: true }
   },
 
-  createParkingSlot: async ({ locationName, price, totalSlots, availability, ownerId, coordinates }) => {
+  createParkingSlot: async ({ locationName, parkingCategory = PARKING_CATEGORIES.REGULAR, evCharging = null, price, totalSlots, availability, ownerId, coordinates }) => {
     const { parkingSlots, addSystemLog } = get()
 
     const slotData = {
@@ -1335,6 +1344,8 @@ const useStore = create((set, get) => ({
       ownerRating: 0.0,
       ownerId,
       type: 'open',
+      parkingCategory,
+      evCharging,
       totalSlots,
       availableSlots: totalSlots,
       availability: availability || { type: '24/7', label: '24/7' },
@@ -1352,7 +1363,7 @@ const useStore = create((set, get) => ({
       addSystemLog({
         type: 'action',
         message: `Created new parking location: ${locationName}`,
-        details: { locationName, totalSlots, price, coordinates }
+        details: { locationName, parkingCategory, totalSlots, price, coordinates }
       })
 
       return { success: true, slot: result.slot }

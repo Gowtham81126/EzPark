@@ -6,6 +6,8 @@ import RatingForm from '../components/RatingForm'
 import InvoiceScreen from '../components/InvoiceScreen'
 import { getOverstayData, formatOverstayTime } from '../utils/overstayCalculator'
 import { userDatabase } from '../utils/userDatabase'
+import ParkingCategoryBadge from '../components/ParkingCategoryBadge'
+import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, getParkingCategory, getParkingCategoryMeta } from '../utils/parkingCategories'
 
 function OwnerDashboard() {
   const currentUser = useStore((s) => s.currentUser)
@@ -32,6 +34,7 @@ function OwnerDashboard() {
   const [driverDetails, setDriverDetails] = useState({})
   const [historyFilter, setHistoryFilter] = useState('all')
   const [showAllHistory, setShowAllHistory] = useState(false)
+  const [locationCategory, setLocationCategory] = useState(PARKING_CATEGORIES.REGULAR)
 
   // Track active booking IDs to prevent unnecessary timer updates
   const activeBookingIdsRef = useRef([])
@@ -81,6 +84,10 @@ function OwnerDashboard() {
   const getSlotName = (slotId) => {
     const slot = parkingSlots.find((s) => s.id === slotId)
     return slot?.name || slotId
+  }
+
+  const getSlotCategory = (slotId) => {
+    return getParkingCategory(parkingSlots.find((s) => s.id === slotId))
   }
 
   // Format parking time as HH:MM:SS
@@ -245,6 +252,9 @@ function OwnerDashboard() {
 
   const avgRating = getOwnerAverageRating(currentUser?.id)
 
+  const visibleSlots = parkingSlots.filter((slot) => getParkingCategory(slot) === locationCategory)
+  const locationCategoryMeta = getParkingCategoryMeta(locationCategory)
+
 
   return (
     <div className="min-h-screen bg-cover bg-center bg-no-repeat relative" style={{ backgroundImage: "url('/images/bg.png')" }}>
@@ -274,10 +284,28 @@ function OwnerDashboard() {
 
         <div className="mb-4">
           <h3 className="text-lg font-semibold text-gray-700 mb-4">Your Locations</h3>
+
+          {/* Category Selector */}
+          <div className="grid grid-cols-2 gap-3 mb-6">
+            {PARKING_CATEGORY_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={locationCategory === option.value}
+                onClick={() => setLocationCategory(option.value)}
+                className={`rounded-xl border-2 px-4 py-3 text-left transition-all ${
+                  locationCategory === option.value ? option.selectedClass : option.unselectedClass
+                }`}
+              >
+                <span className="block text-sm font-semibold">{option.label}</span>
+                <span className="mt-1 block text-xs opacity-80">{option.description}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {parkingSlots.map((slot) => (
+          {visibleSlots.map((slot) => (
             <SlotCard 
               key={slot.id} 
               slot={slot} 
@@ -286,9 +314,11 @@ function OwnerDashboard() {
           ))}
         </div>
 
-        {parkingSlots.length === 0 && (
+        {visibleSlots.length === 0 && (
           <div className="text-center py-12 text-gray-400">
-            No parking locations available.
+            {parkingSlots.length === 0
+              ? 'No parking locations available.'
+              : `No ${locationCategoryMeta.label} locations.`}
           </div>
         )}
 
@@ -347,7 +377,8 @@ function OwnerDashboard() {
                         <div className="flex items-start justify-between mb-3">
                           <div>
                             <h3 className="font-semibold text-emerald-800">{getSlotName(b.slotId)}</h3>
-                            <p className="text-xs text-emerald-600 mt-1">
+                            <ParkingCategoryBadge category={getSlotCategory(b.slotId)} className="mt-2" />
+                            <p className="text-xs text-emerald-600 mt-2">
                               Started{' '}
                               {new Date(b.startTime).toLocaleTimeString()}
                             </p>
@@ -453,7 +484,8 @@ function OwnerDashboard() {
                         <div className="flex items-start justify-between mb-3">
                           <div>
                             <h3 className="font-semibold text-red-800">{getSlotName(b.slotId)}</h3>
-                            <p className="text-xs text-red-600 mt-1">
+                            <ParkingCategoryBadge category={getSlotCategory(b.slotId)} className="mt-2" />
+                            <p className="text-xs text-red-600 mt-2">
                               Overstaying since{' '}
                               {b.graceStartTime ? new Date(b.graceStartTime).toLocaleTimeString() : 'Unknown'}
                             </p>

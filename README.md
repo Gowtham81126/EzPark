@@ -217,10 +217,13 @@ http://localhost:5173
 
 The application automatically initializes the following demo accounts on first load.
 
-| Role | Phone Number | Password |
-|---|---|---|
-| Driver | `9876500001` | `password123` |
-| Parking Owner | `9876500002` | `password123` |
+| Name | Role | Phone Number | Password |
+|---|---|---|---|
+| Gowtham | Driver | `9876500001` | `password123` |
+| Samuel | Parking Owner | `9876500002` | `password123` |
+| Ajay | Parking Owner | `9876500003` | `password123` |
+| Dan | Parking Owner | `9876500004` | `password123` |
+| David | Parking Owner | `9876500005` | `password123` |
 
 **Testing both roles simultaneously:**
 

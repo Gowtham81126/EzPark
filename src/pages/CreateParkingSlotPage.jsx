@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS } from '../utils/parkingCategories'
 
 // Fix for default marker icon in Leaflet with React
 delete L.Icon.Default.prototype._getIconUrl
@@ -19,7 +20,9 @@ function CreateParkingSlotPage() {
   const currentUser = useStore((s) => s.currentUser)
 
   const [locationName, setLocationName] = useState('')
+  const [parkingCategory, setParkingCategory] = useState(PARKING_CATEGORIES.REGULAR)
   const [price, setPrice] = useState('')
+  const [evChargingPrice, setEvChargingPrice] = useState('')
   const [slots, setSlots] = useState('')
   const [availability, setAvailability] = useState('24/7')
   const [showCustomTimePicker, setShowCustomTimePicker] = useState(false)
@@ -191,6 +194,9 @@ function CreateParkingSlotPage() {
     if (!slots || parseInt(slots) <= 0) {
       newErrors.slots = 'Number of slots must be greater than 0'
     }
+    if (parkingCategory === PARKING_CATEGORIES.EV_CHARGING && (!evChargingPrice || parseFloat(evChargingPrice) <= 0)) {
+      newErrors.evChargingPrice = 'EV charging price must be greater than 0'
+    }
 
     // Validate custom time range
     if (availability === 'custom' && !validateCustomTimeRange()) {
@@ -243,6 +249,10 @@ function CreateParkingSlotPage() {
 
     const result = await createParkingSlot({
       locationName: locationName.trim(),
+      parkingCategory,
+      evCharging: parkingCategory === PARKING_CATEGORIES.EV_CHARGING
+        ? { pricePerKwh: parseFloat(evChargingPrice) }
+        : null,
       price: parseFloat(price),
       totalSlots: parseInt(slots),
       availability: availabilityData,
@@ -268,6 +278,29 @@ function CreateParkingSlotPage() {
             <p className="text-sm text-gray-500">
               Fill in the information below to start earning from your parking space.
             </p>
+          </div>
+
+          {/* Parking Category */}
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Parking Category <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              {PARKING_CATEGORY_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={parkingCategory === option.value}
+                  onClick={() => setParkingCategory(option.value)}
+                  className={`rounded-xl border-2 px-4 py-3 text-left transition-all ${
+                    parkingCategory === option.value ? option.selectedClass : option.unselectedClass
+                  }`}
+                >
+                  <span className="block text-sm font-semibold">{option.label}</span>
+                  <span className="mt-1 block text-xs opacity-80">{option.description}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -373,6 +406,39 @@ function CreateParkingSlotPage() {
               </div>
               {errors.price && <p className="mt-1 text-xs text-red-600">{errors.price}</p>}
             </div>
+
+            {/* EV Charging Cost - only for EV Charging category */}
+            {parkingCategory === PARKING_CATEGORIES.EV_CHARGING && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  EV Charging Price <span className="text-red-500">*</span>
+                </label>
+                <p className="text-xs text-gray-500 mb-3">
+                  Charged per unit of electricity (kWh), like a home EV charger.
+                </p>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₹</span>
+                  <input
+                    type="number"
+                    value={evChargingPrice}
+                    onChange={(e) => {
+                      setEvChargingPrice(e.target.value)
+                      setErrors((prev) => ({ ...prev, evChargingPrice: '' }))
+                    }}
+                    placeholder="e.g. 18"
+                    step="0.01"
+                    min="0"
+                    className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm ${
+                      errors.evChargingPrice ? 'border-red-300' : 'border-gray-300'
+                    }`}
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">/kWh</span>
+                </div>
+                {errors.evChargingPrice && (
+                  <p className="mt-1 text-xs text-red-600">{errors.evChargingPrice}</p>
+                )}
+              </div>
+            )}
 
             {/* Number of Slots */}
             <div>

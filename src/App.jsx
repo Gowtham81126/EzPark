@@ -29,11 +29,16 @@ function App() {
 
   // Initialize app data on load
   useEffect(() => {
-    initializeAuth()
-    initializeBookings()
-    initializeParkingSlots()
-    initializeDriverLocation()
-    userDatabase.ensureSampleUsers()
+    const initializeApp = async () => {
+      initializeAuth()
+      await userDatabase.ensureSampleUsers()
+      await userDatabase.ensureSampleParkingSlots()
+      initializeBookings()
+      initializeParkingSlots()
+      initializeDriverLocation()
+    }
+
+    initializeApp()
   }, [])
 
   // Check if current user is a driver with confirmed bookings

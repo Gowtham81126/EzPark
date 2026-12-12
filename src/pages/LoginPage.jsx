@@ -30,7 +30,7 @@ function LoginPage() {
 
     // Login successful - use store to set session
     const user = validationResult.user
-    const loginResult = login(user)
+    const loginResult = await login(user)
     
     if (loginResult.success) {
       navigate('/main')

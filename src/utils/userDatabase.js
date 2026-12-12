@@ -1,10 +1,12 @@
 // localStorage-based user and parking slot database for ParkEasy
 // All data is stored in browser localStorage for fast, offline-first operation
 
+import { PARKING_CATEGORIES } from './parkingCategories.js'
+
 const STORAGE_KEYS = {
   USERS: 'parkeasy_users',
   PARKING_SLOTS: 'parkeasy_parking_slots',
-  BOOKINGS: 'parkeasy_bookings'
+  BOOKINGS: 'parkeasy_bookings',
 }
 
 // Sample profiles for quick login on the login page
@@ -33,6 +35,154 @@ export const SAMPLE_PROFILES = [
       password: 'password123',
       dateOfBirth: '1992-11-08',
       role: 'owner'
+    }
+  },
+  {
+    label: 'Ajay',
+    phoneNumber: '9876500003',
+    password: 'password123',
+    user: {
+      name: 'Ajay',
+      gender: 'male',
+      phoneNumber: '9876500003',
+      password: 'password123',
+      dateOfBirth: '1996-02-14',
+      role: 'owner'
+    }
+  },
+  {
+    label: 'Dan',
+    phoneNumber: '9876500004',
+    password: 'password123',
+    user: {
+      name: 'Dan',
+      gender: 'female',
+      phoneNumber: '9876500004',
+      password: 'password123',
+      dateOfBirth: '1994-09-21',
+      role: 'owner'
+    }
+  },
+  {
+    label: 'David',
+    phoneNumber: '9876500005',
+    password: 'password123',
+    user: {
+      name: 'David',
+      gender: 'male',
+      phoneNumber: '9876500005',
+      password: 'password123',
+      dateOfBirth: '1991-04-03',
+      role: 'owner'
+    }
+  }
+]
+
+const SAMPLE_PARKING_SLOTS = [
+  {
+    id: 'seed-samuel-chennai-t-nagar',
+    ownerPhone: '9876500002',
+    slot: {
+      name: 'T Nagar Parking',
+      address: 'Usman Road, T Nagar, Chennai',
+      price: 25,
+      distance: 0,
+      isAvailable: true,
+      ownerRating: 0,
+      type: 'open',
+      parkingCategory: PARKING_CATEGORIES.REGULAR,
+      totalSlots: 4,
+      availableSlots: 4,
+      availability: {
+        type: '24/7',
+        label: '24/7'
+      },
+      coordinates: {
+        lat: 13.0409,
+        lng: 80.2337
+      }
+    }
+  },
+  {
+    id: 'seed-david-chennai-egmore',
+    ownerPhone: '9876500005',
+    slot: {
+      name: 'Egmore Parking',
+      address: 'Esplanade Metro Station Area, Egmore, Chennai',
+      price: 40,
+      distance: 0,
+      isAvailable: true,
+      ownerRating: 0,
+      type: 'open',
+      parkingCategory: PARKING_CATEGORIES.REGULAR,
+      totalSlots: 3,
+      availableSlots: 3,
+      availability: {
+        type: 'custom',
+        from: { hour: 7, minute: 0, period: 'AM' },
+        to: { hour: 10, minute: 0, period: 'PM' },
+        display: '7 AM – 10 PM',
+        startTime: '07:00',
+        endTime: '22:00'
+      },
+      coordinates: {
+        lat: 13.0758,
+        lng: 80.2528
+      }
+    }
+  },
+  {
+    id: 'seed-ajay-chennai-anna-nagar',
+    ownerPhone: '9876500003',
+    slot: {
+      name: 'Anna Nagar EV Parking',
+      address: 'Anna Nagar 2nd Avenue, Chennai',
+      price: 60,
+      distance: 0,
+      isAvailable: true,
+      ownerRating: 0,
+      type: 'open',
+      parkingCategory: PARKING_CATEGORIES.EV_CHARGING,
+      evCharging: { pricePerKwh: 18 },
+      totalSlots: 2,
+      availableSlots: 2,
+      availability: {
+        type: '24/7',
+        label: '24/7'
+      },
+      coordinates: {
+        lat: 13.085,
+        lng: 80.209
+      }
+    }
+  },
+  {
+    id: 'seed-dan-chennai-velachery',
+    ownerPhone: '9876500004',
+    slot: {
+      name: 'Velachery EV Parking',
+      address: 'Velachery Main Road, Chennai',
+      price: 75,
+      distance: 0,
+      isAvailable: true,
+      ownerRating: 0,
+      type: 'open',
+      parkingCategory: PARKING_CATEGORIES.EV_CHARGING,
+      evCharging: { pricePerKwh: 22 },
+      totalSlots: 2,
+      availableSlots: 2,
+      availability: {
+        type: 'custom',
+        from: { hour: 8, minute: 0, period: 'AM' },
+        to: { hour: 11, minute: 0, period: 'PM' },
+        display: '8 AM – 11 PM',
+        startTime: '08:00',
+        endTime: '23:00'
+      },
+      coordinates: {
+        lat: 12.9784,
+        lng: 80.22
+      }
     }
   }
 ]
@@ -189,6 +339,53 @@ export const userDatabase = {
     }
   },
 
+  // Seed demo parking slots for sample owners if they don't already exist
+  ensureSampleParkingSlots: async () => {
+    try {
+      const users = getFromStorage(STORAGE_KEYS.USERS)
+      const slots = getFromStorage(STORAGE_KEYS.PARKING_SLOTS)
+      let changed = false
+
+      for (const sample of SAMPLE_PARKING_SLOTS) {
+        const existingIndex = slots.findIndex(slot => slot.id === sample.id)
+        if (existingIndex !== -1) {
+          const sampleEvCharging = sample.slot.evCharging ?? null
+          const existingEvCharging = slots[existingIndex].evCharging ?? null
+          const evChargingChanged = JSON.stringify(existingEvCharging) !== JSON.stringify(sampleEvCharging)
+          if (slots[existingIndex].name !== sample.slot.name || evChargingChanged) {
+            slots[existingIndex] = {
+              ...slots[existingIndex],
+              name: sample.slot.name,
+              evCharging: sampleEvCharging
+            }
+            changed = true
+          }
+          continue
+        }
+
+        const owner = users.find(user => user.phoneNumber === sample.ownerPhone)
+        if (!owner) continue
+
+        slots.push({
+          id: sample.id,
+          ...sample.slot,
+          ownerId: owner.id,
+          createdAt: new Date().toISOString()
+        })
+        changed = true
+      }
+
+      if (changed) {
+        const saveResult = saveToStorage(STORAGE_KEYS.PARKING_SLOTS, slots)
+        if (!saveResult.success) return saveResult
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.error('Error seeding sample parking slots:', error)
+      return { success: false, error: 'Failed to seed sample parking slots' }
+    }
+  },
 
   // ── Parking Slot Operations ───────────────────────────────────────
 

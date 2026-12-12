@@ -21,9 +21,19 @@ function MainScreen() {
           <img src="/images/logo.svg" alt="EzPark" className="w-48 h-auto mb-6 mx-auto" />
 
           {/* Subtitle */}
-          <p className="text-lg text-gray-600 mb-10 max-w-lg mx-auto leading-relaxed">
+          <p className="text-lg text-gray-600 mb-4 max-w-lg mx-auto leading-relaxed">
             Find the perfect parking spot in seconds, or share yours and earn effortlessly.
           </p>
+
+          {/* Parking Categories */}
+          <div className="flex items-center justify-center gap-3 mb-10">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              🅿️ Regular Parking
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              🔌 Parking + EV Charging
+            </span>
+          </div>
 
           {/* Buttons */}
           <div className="space-y-4">

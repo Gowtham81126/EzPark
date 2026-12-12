@@ -12,6 +12,8 @@ import { formatOverstayTime } from '../utils/overstayCalculator'
 import { isParkingOpen } from '../utils/timeAvailability'
 import { calculateRouteDistance, formatRouteDistance } from '../utils/distanceCalculator'
 import { userDatabase } from '../utils/userDatabase'
+import ParkingCategoryBadge from '../components/ParkingCategoryBadge'
+import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, getParkingCategory, getParkingCategoryMeta } from '../utils/parkingCategories'
 
 const STATUS_BADGE = {
   [BookingStatus.CONFIRMED]: 'bg-green-100 text-green-700 border-green-300',
@@ -63,6 +65,7 @@ function DriverDashboard() {
   const [locationError, setLocationError] = useState(null)
   const [routeDistances, setRouteDistances] = useState({})
   const [selectedFilter, setSelectedFilter] = useState('all')
+  const [selectedCategory, setSelectedCategory] = useState(PARKING_CATEGORIES.REGULAR)
   const [driverBearing, setDriverBearing] = useState(null)
   const [ownerDetails, setOwnerDetails] = useState({})
   const [historyFilter, setHistoryFilter] = useState('all')
@@ -216,6 +219,9 @@ function DriverDashboard() {
       const bDist = b.calculatedDistance === Infinity ? 99999 : b.calculatedDistance
       return aDist - bDist
     })
+
+  const visibleSlots = filteredSlots.filter((slot) => getParkingCategory(slot) === selectedCategory)
+  const selectedCategoryMeta = getParkingCategoryMeta(selectedCategory)
 
   const activeBooking = myBookings.find(b => b.status === BookingStatus.ACTIVE)
   const overstayingBooking = myBookings.find(b => b.status === BookingStatus.OVERSTAYING)
@@ -498,6 +504,10 @@ function DriverDashboard() {
     return slot?.name || slotId
   }
 
+  const getSlotCategory = (slotId) => {
+    return getParkingCategory(parkingSlots.find((s) => s.id === slotId))
+  }
+
   // Find completed bookings that haven't been rated by driver yet
   const unratedCompletedBookings = myBookings.filter(
     (b) => b.status === BookingStatus.COMPLETED && !b.driverHasRated
@@ -562,21 +572,39 @@ function DriverDashboard() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredSlots.map((slot) => (
-          <SlotCard
-            key={slot.id}
-            slot={slot}
-            view="driver"
-            onBook={handleBook}
-            calculatedDistance={formatRouteDistance(slot.routeData)}
-          />
+      {/* Parking Category Selector */}
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        {PARKING_CATEGORY_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={selectedCategory === option.value}
+            onClick={() => setSelectedCategory(option.value)}
+            className={`rounded-xl border-2 px-4 py-3 text-left transition-all ${
+              selectedCategory === option.value ? option.selectedClass : option.unselectedClass
+            }`}
+          >
+            <span className="block text-sm font-semibold">{option.label}</span>
+            <span className="mt-1 block text-xs opacity-80">{option.description}</span>
+          </button>
         ))}
       </div>
 
-      {filteredSlots.length === 0 && (
+      {visibleSlots.length === 0 ? (
         <div className="text-center py-12 text-gray-400">
-          No parking slots available.
+          No {selectedCategoryMeta.label} spaces match the current filters.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {visibleSlots.map((slot) => (
+            <SlotCard
+              key={slot.id}
+              slot={slot}
+              view="driver"
+              onBook={handleBook}
+              calculatedDistance={formatRouteDistance(slot.routeData)}
+            />
+          ))}
         </div>
       )}
 
@@ -598,7 +626,8 @@ function DriverDashboard() {
                     <div className="flex items-start justify-between mb-3">
                       <div>
                         <h3 className="font-semibold text-green-800">{getSlotName(confirmedBooking.slotId)}</h3>
-                        <p className="text-xs text-green-600 mt-1">
+                        <ParkingCategoryBadge category={getSlotCategory(confirmedBooking.slotId)} className="mt-2" />
+                        <p className="text-xs text-green-600 mt-2">
                           Confirmed{' '}
                           {new Date(confirmedBooking.confirmedAt).toLocaleTimeString()}
                         </p>
@@ -671,7 +700,8 @@ function DriverDashboard() {
                         }`}>
                           {getSlotName(currentSessionBooking.slotId)}
                         </h3>
-                        <p className={`text-xs mt-1 ${
+                        <ParkingCategoryBadge category={getSlotCategory(currentSessionBooking.slotId)} className="mt-2" />
+                        <p className={`text-xs mt-2 ${
                           currentSessionBooking.status === BookingStatus.OVERSTAYING 
                             ? 'text-red-600' 
                             : 'text-emerald-600'

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import PaymentBreakdown from './PaymentBreakdown'
+import ParkingCategoryBadge from './ParkingCategoryBadge'
 import { userDatabase } from '../utils/userDatabase'
 
 function InvoiceScreen({ booking, breakdown, onClose, onContinue, userType }) {
@@ -93,6 +94,10 @@ function InvoiceScreen({ booking, breakdown, onClose, onContinue, userType }) {
             <div>
               <p className="text-gray-500">Duration</p>
               <p className="font-medium text-gray-800">{booking.durationMinutes} min</p>
+            </div>
+            <div>
+              <p className="text-gray-500">Category</p>
+              <ParkingCategoryBadge category={booking.parkingCategory} className="mt-1" />
             </div>
             <div>
               <p className="text-gray-500">Slot ID</p>

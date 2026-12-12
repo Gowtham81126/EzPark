@@ -84,7 +84,7 @@ function SignupPage() {
       // Auto-login the newly created user
       const validation = await userDatabase.validateLogin(formData.phoneNumber.trim(), formData.password)
       if (validation.success) {
-        const loginResult = login(validation.user)
+        const loginResult = await login(validation.user)
         if (loginResult.success) {
           navigate('/main')
           return

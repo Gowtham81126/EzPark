@@ -180,7 +180,8 @@ function LandingPage() {
             <span className="text-blue-300">earn effortlessly.</span>
           </h1>
           <p className="text-lg sm:text-xl text-blue-100 mb-10 leading-relaxed">
-            EzPark connects drivers directly with private space owners — skip the packed public lots, book a verified spot near you, and navigate there in one tap.
+            EzPark connects drivers directly with private space owners — skip the packed public lots, book a verified spot near you, and navigate there in one tap. Choose regular parking or{' '}
+            <span className="text-emerald-300 font-semibold">Parking + EV Charging</span>.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
@@ -242,6 +243,39 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* ── Parking Categories ── */}
+      <section className="py-20 bg-white">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <span className="text-sm font-semibold text-blue-600 uppercase tracking-widest">Parking Categories</span>
+            <h2 className="mt-2 text-4xl font-bold text-gray-900">Choose how you want to park</h2>
+            <p className="mt-4 text-gray-500 text-lg max-w-xl mx-auto">
+              Every listing is clearly marked, so you always know exactly what you're booking.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+            <div className="rounded-2xl border-2 border-blue-500 bg-blue-50 p-7">
+              <div className="flex items-center gap-3 mb-3">
+                <span className="text-2xl">🅿️</span>
+                <h3 className="text-xl font-bold text-blue-700">Regular Parking</h3>
+              </div>
+              <p className="text-sm text-blue-700 leading-relaxed">
+                Standard parking spaces of all kinds — driveways, garages, and private lots — bookable by the hour with upfront pricing.
+              </p>
+            </div>
+            <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-7">
+              <div className="flex items-center gap-3 mb-3">
+                <span className="text-2xl">🔌</span>
+                <h3 className="text-xl font-bold text-emerald-700">Parking + EV Charging</h3>
+              </div>
+              <p className="text-sm text-emerald-700 leading-relaxed">
+                EV-ready spaces with charging included — pay a transparent per-kWh rate set by the owner, just like charging at home.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Owner Advantages ── */}
       <section className="py-24 bg-white">
         <div className="max-w-6xl mx-auto px-6">
@@ -249,7 +283,7 @@ function LandingPage() {
             <span className="text-sm font-semibold text-blue-600 uppercase tracking-widest">For Space Owners</span>
             <h2 className="mt-2 text-4xl font-bold text-gray-900">Turn your empty space into income</h2>
             <p className="mt-4 text-gray-500 text-lg max-w-2xl mx-auto">
-              Whether you own a driveway, a garage bay, or a private lot, EzPark gives you the tools to list it, manage bookings, and earn — entirely on your terms.
+              Whether you own a driveway, a garage bay, an EV-ready spot, or a private lot, EzPark gives you the tools to list it, manage bookings, and earn — entirely on your terms.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

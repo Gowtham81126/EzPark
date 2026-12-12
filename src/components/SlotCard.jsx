@@ -4,6 +4,8 @@ import { formatAvailability } from '../utils/availabilityFormatter'
 import { getSlotAvailabilityText, isSlotAvailableForBooking } from '../utils/slotAvailabilityManager'
 import { isParkingOpen, getRemainingOpenTime, formatCountdown } from '../utils/timeAvailability'
 import { getNextSlotAvailability, formatNextSlotAvailability } from '../utils/nextSlotAvailability'
+import ParkingCategoryBadge from './ParkingCategoryBadge'
+import { getParkingCategory, getParkingCategoryMeta, getEvChargingLabel } from '../utils/parkingCategories'
 
 function SlotCard({ slot, view, onBook, calculatedDistance }) {
   const { bookings, toggleSlotAvailability, removeEntireLocation } = useStore()
@@ -13,6 +15,8 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
   const isAvailable = slot.isAvailable
   const isFull = slot.availableSlots === 0
   const isOpen = isParkingOpen(slot)
+  const categoryMeta = getParkingCategoryMeta(getParkingCategory(slot))
+  const evChargingLabel = getEvChargingLabel(slot)
 
   // Update countdown every minute
   useEffect(() => {
@@ -51,7 +55,7 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
     const isDisabled = isFull || isTimeClosed || isOwnerClosed
 
     return (
-      <div className={`bg-white rounded-2xl shadow-lg p-5 transition-all duration-300 hover:shadow-xl hover:-translate-y-1`}>
+      <div className={`bg-white rounded-2xl shadow-lg p-5 border-l-4 ${categoryMeta.accentClass} transition-all duration-300 hover:shadow-xl hover:-translate-y-1`}>
         {/* Top Row: Slot Name + Status Badge */}
         <div className="flex items-start justify-between mb-3">
           <h3 className="font-bold text-gray-800 text-lg">{slot.name}</h3>
@@ -82,13 +86,18 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
           </div>
         </div>
 
-        {/* Availability Badge */}
-        <div className="mb-3">
+        {/* Category + Availability Badges */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <ParkingCategoryBadge slot={slot} />
           <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 font-medium">
             <span>🕐</span>
             <span>{formatAvailability(slot.availability)}</span>
           </span>
         </div>
+
+        {evChargingLabel && (
+          <p className="text-xs text-emerald-600 font-medium mb-3">🔌 EV charging: {evChargingLabel}</p>
+        )}
 
         {/* Countdown when closed due to time (not owner-closed) */}
         {isTimeClosed && countdown && !isOwnerClosed && (
@@ -156,7 +165,7 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
   }
 
   return (
-    <div className={`bg-white rounded-2xl shadow-lg p-5 transition-all duration-300 hover:shadow-xl hover:-translate-y-1`}>
+    <div className={`bg-white rounded-2xl shadow-lg p-5 border-l-4 ${categoryMeta.accentClass} transition-all duration-300 hover:shadow-xl hover:-translate-y-1`}>
       {/* Top Row: Slot Name + Status Badge */}
       <div className="flex items-start justify-between mb-3">
         <h3 className="font-bold text-gray-800 text-lg">{slot.name}</h3>
@@ -183,13 +192,18 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
         </div>
       </div>
 
-      {/* Availability Badge */}
-      <div className="mb-3">
+      {/* Category + Availability Badges */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <ParkingCategoryBadge slot={slot} />
         <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 font-medium">
           <span>🕐</span>
           <span>{formatAvailability(slot.availability)}</span>
         </span>
       </div>
+
+      {evChargingLabel && (
+        <p className="text-xs text-emerald-600 font-medium mb-3">🔌 EV charging: {evChargingLabel}</p>
+      )}
 
       {/* Countdown when closed due to time (not owner-closed) */}
       {isTimeClosed && countdown && !isOwnerClosed && (

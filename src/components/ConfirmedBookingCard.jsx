@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useStore, BookingStatus } from '../store/useStore'
 import OwnerRouteMap from './OwnerRouteMap'
 import CancelConfirmationModal from './CancelConfirmationModal'
+import ParkingCategoryBadge from './ParkingCategoryBadge'
 import { userDatabase } from '../utils/userDatabase'
 
 function ConfirmedBookingCard({ booking }) {
@@ -105,7 +106,8 @@ function ConfirmedBookingCard({ booking }) {
           <div className="flex items-start justify-between mb-3">
             <div>
               <h3 className="font-semibold text-green-800">{slotName}</h3>
-              <p className="text-xs text-green-600 mt-1">
+              <ParkingCategoryBadge slot={slot} className="mt-2" />
+              <p className="text-xs text-green-600 mt-2">
                 Confirmed{' '}
                 {new Date(booking.confirmedAt).toLocaleTimeString()}
               </p>
