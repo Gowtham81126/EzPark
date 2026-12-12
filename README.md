@@ -1,6 +1,8 @@
 # 🚗 EzPark
 
-EzPark is a peer-to-peer parking marketplace that connects drivers looking for convenient parking spaces with owners who want to monetize their unused parking areas. Drivers can discover nearby parking slots, make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
+**EzPark** is a peer-to-peer parking marketplace that connects drivers looking for convenient parking spaces with owners who want to monetize their unused parking areas.
+
+Drivers can discover nearby parking spaces, including EV charging-enabled spots, make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
 
 With real-time availability, GPS tracking, transparent pricing, automated billing, and a seamless booking lifecycle, EzPark makes parking smarter, simpler, and more accessible.
 
@@ -10,42 +12,46 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ### 🚘 Driver Features
 
+- **Parking Categories** – Choose between Regular Parking and Parking + EV Charging.
 - **Live Map Discovery** – Discover nearby parking spaces through an interactive map with real-time availability.
-- **Instant Booking** – Reserve available parking slots in seconds and access complete owner details.
-- **Turn-by-Turn Navigation** – Navigate directly to the booked parking location using Leaflet Routing Machine.
+- **Instant Booking** – Reserve available parking slots in seconds and access owner details.
+- **Turn-by-Turn Navigation** – Navigate directly to booked parking locations using Leaflet Routing Machine.
 - **OTP-Secured Entry & Exit** – Secure parking access and vehicle handover through unique one-time passwords.
-- **Transparent Pricing** – View a detailed payment breakdown, including base charges, grace periods, overtime fees, and fairness adjustments.
-- **Real-Time GPS Tracking** – Share live location with the parking owner throughout an active booking.
+- **Transparent Pricing** – View detailed payment breakdowns, including base charges, grace periods, overtime fees, and fairness adjustments.
+- **EV Charging Awareness** – View per-kWh charging rates on EV-enabled parking listings before booking.
+- **Real-Time GPS Tracking** – Share live location with parking owners throughout an active booking.
 - **Ratings & Reviews** – Rate parking experiences based on punctuality, behavior, and reliability.
 
 ### 🅿️ Parking Owner Features
 
-- **List Parking Spaces** – Register driveways, garages, and private parking lots to generate additional income.
+- **List Parking Spaces** – Register driveways, garages, private lots, or EV-ready parking spaces to generate additional income.
+- **Two Listing Categories** – Choose between Regular Parking and Parking + EV Charging.
+- **Per-kWh EV Charging Pricing** – Set custom electricity rates (₹/kWh) for home-based EV charging.
 - **Booking Dashboard** – Manage incoming reservations, driver arrivals, active bookings, and earnings.
+- **Category Management** – Filter and manage Regular and EV-enabled parking spaces separately.
 - **Live Driver Tracking** – Monitor the real-time location of drivers with confirmed bookings.
 - **OTP-Verified Access** – Ensure secure parking entry through booking-specific OTP verification.
-- **Flexible Availability Management** – Open or close parking slots whenever needed, with instant availability updates.
+- **Flexible Availability Management** – Open or close parking slots with instant availability updates.
 - **Automated Billing** – Calculate overtime charges, grace periods, and fairness adjustments automatically.
 
-### 🛡️ Security features
+### 🛡️ Security & Additional Features
 
-- **Identity & Digital KYC Verification** – Integrate consent-based Aadhaar verification and secure KYC processes through authorized services to validate driver and parking owner identities.
-- **Vehicle & Document Verification** – Verify vehicle registration numbers and RC details through authorized government platforms and APIs such as VAHAN to ensure vehicle ownership and parking access authenticity.
-- **Platform Fee & Vehicle Insurance Fund** – Introduce a small platform fee on every successful parking transaction, allocating a predefined portion towards a vehicle insurance support fund to help eligible users access insurance benefits.
-- **Vehicle Insurance Integration** – Partner with authorized insurance companies to provide affordable insurance plans, policy renewal reminders, and insurance management.
+- **Identity & Digital KYC Verification** – Support consent-based Aadhaar verification through authorized KYC service providers.
+- **Vehicle & Document Verification** – Integrate with authorized vehicle verification platforms and APIs, such as VAHAN, to validate vehicle registration and ownership details.
+- **Platform Fee & Vehicle Insurance Fund** – Introduce a platform fee for successful parking transactions, allocating a predefined portion towards a vehicle insurance support fund.
+- **Vehicle Insurance Integration** – Partner with authorized insurance providers to offer affordable insurance plans, policy renewal reminders, and insurance management.
 
 ---
 
-### 📸 Application Screenshots
----
+## 📸 Application Screenshots
 
 ### 🏠 Landing Page
 
-<img width="1897" height="861" alt="ezpark-landing" src="https://github.com/user-attachments/assets/538b0751-829d-4a91-83ba-fffe98b75192" />
+<img width="1896" height="862" alt="ezpark-landing" src="https://github.com/user-attachments/assets/6b5ba3a0-43c5-4c92-95d2-33e92f5db08b" />
 
 ### 📊 Dashboard
 
-<img width="1898" height="864" alt="ezpark-dashboard" src="https://github.com/user-attachments/assets/b2bd133e-6a44-43dd-8f2f-34e6caa12011" />
+<img width="1897" height="857" alt="ezpark-dashboard" src="https://github.com/user-attachments/assets/75399934-ed05-4537-8c2e-360fdbcb1818" />
 
 ---
 
@@ -77,12 +83,14 @@ EzPark/
 │   │   ├── ConfirmedBookingCard.jsx
 │   │   ├── InvoiceScreen.jsx
 │   │   ├── OwnerRouteMap.jsx
+│   │   ├── ParkingCategoryBadge.jsx
 │   │   ├── RouteMap.jsx
 │   │   ├── SlotCard.jsx
 │   │   └── ...
 │   │
 │   ├── pages/
 │   │   ├── LandingPage.jsx
+│   │   ├── AboutPage.jsx
 │   │   ├── LoginPage.jsx
 │   │   ├── SignupPage.jsx
 │   │   ├── MainScreen.jsx
@@ -97,6 +105,7 @@ EzPark/
 │       ├── bookingStateMachine.js
 │       ├── paymentCalculator.js
 │       ├── overstayCalculator.js
+│       ├── parkingCategories.js
 │       ├── slotAvailabilityManager.js
 │       ├── distanceCalculator.js
 │       ├── userDatabase.js
@@ -113,44 +122,68 @@ EzPark/
 
 EzPark follows a structured booking state machine to ensure reliable parking reservations and secure vehicle handovers.
 
+### Booking Flow
+
 ```text
-CONFIRMED
-    |
-    | Entry OTP Verified
-    v
-ACTIVE
-    |
-    | Planned End Time Passed
-    v
-OVERSTAYING
-    |
-    | Exit OTP Verified
-    v
-COMPLETED
+        CONFIRMED
+            |
+            | Entry OTP Verified
+            v
+          ACTIVE
+            |
+            | Planned End Time Passed
+            v
+        OVERSTAYING
+            |
+            | Exit OTP Verified
+            v
+         COMPLETED
 ```
 
-Additional booking transitions:
+### Additional Booking Transitions
 
-- **CONFIRMED → CANCELLED** – Booking cancelled before activation.
-- **CONFIRMED → EXPIRED** – Booking expires after the allowed confirmation period.
+| Current State | Event | Next State |
+|---|---|---|
+| CONFIRMED | Booking Cancelled | CANCELLED |
+| CONFIRMED | Booking Confirmation Expires | EXPIRED |
+| CONFIRMED | Entry OTP Verified | ACTIVE |
+| ACTIVE | Planned End Time Passed | OVERSTAYING |
+| OVERSTAYING | Exit OTP Verified | COMPLETED |
 
 Every booking transition is validated, timestamped, persisted, and recorded in the system event log.
 
 ---
 
-## 💰 Pricing & Billing
+## 💰 Pricing & Billing System
 
 EzPark provides transparent parking charges through an automated pricing and billing system.
 
-Key pricing components include:
+### Key Pricing Components
 
-- Base parking charges.
-- A 5-minute overstay grace period.
-- Dynamic overtime charges.
-- Fairness adjustments for delays caused by parking owners.
-- Automated final payment calculations.
+- **Base Parking Charges** – Hourly parking rates configured by the parking owner.
+- **Overstay Grace Period** – A 5-minute grace period before overtime charges apply.
+- **Dynamic Overtime Charges** – Additional charges calculated based on extended parking duration.
+- **Fairness Adjustments** – Adjustments for delays caused by parking owners.
+- **Automated Final Billing** – Automatic calculation of the final payable amount.
+- **EV Charging Rates** – Electricity charges displayed in ₹/kWh for EV-enabled listings.
 
-Drivers can review the payment breakdown before confirming their bookings.
+Drivers can review the detailed payment breakdown before confirming their bookings.
+
+---
+
+## ⚡ EV Charging System
+
+EzPark supports peer-to-peer EV charging by allowing parking owners to list their home-based EV charging facilities.
+
+### How It Works
+
+1. Parking owners create a listing under **Parking + EV Charging**.
+2. Owners configure their electricity charging rate in ₹/kWh.
+3. Drivers discover EV-enabled parking spaces.
+4. Drivers view the charging rate before making a reservation.
+5. The EV charging facility is provided by the parking owner.
+
+The platform supports EV charging listings alongside regular parking spaces.
 
 ---
 
@@ -160,10 +193,11 @@ Security is an important part of the EzPark booking process.
 
 The OTP verification system supports:
 
-1. Unique OTP generation for confirmed bookings.
-2. Verification of parking entry and vehicle handover.
-3. Secure exit verification.
-4. Booking state transitions based on successful verification.
+- Unique OTP generation for confirmed bookings.
+- Entry verification before activating a booking.
+- Secure vehicle handover verification.
+- Exit verification before completing a booking.
+- Booking state transitions based on successful OTP verification.
 
 This ensures that parking access and booking completion follow a controlled verification process.
 
@@ -171,11 +205,13 @@ This ensures that parking access and booking completion follow a controlled veri
 
 ## 🚀 Getting Started
 
+Follow these steps to run EzPark locally.
+
 ### Prerequisites
 
 Make sure you have the following installed:
 
-- [Node.js](https://nodejs.org/)
+- Node.js
 - npm
 - Git
 
@@ -205,7 +241,9 @@ npm run dev
 
 ### 5. Open the Application
 
-Open the local URL displayed in your terminal, typically:
+Open the local URL displayed in your terminal.
+
+Typically:
 
 ```text
 http://localhost:5173
@@ -213,10 +251,11 @@ http://localhost:5173
 
 ---
 
-## 👤 Sample Accounts
+## 👤 Sample Demo Accounts
 
-The application automatically initializes the following demo accounts on first load.
+EzPark automatically initializes the following demo accounts on first load.
 
+<<<<<<< HEAD
 | Name | Role | Phone Number | Password |
 |---|---|---|---|
 | Gowtham | Driver | `9876500001` | `password123` |
@@ -224,14 +263,36 @@ The application automatically initializes the following demo accounts on first l
 | Ajay | Parking Owner | `9876500003` | `password123` |
 | Dan | Parking Owner | `9876500004` | `password123` |
 | David | Parking Owner | `9876500005` | `password123` |
+=======
+| Name | Role | Mobile Number | Password |
+|---|---|---|---|
+| Gowtham | Driver | 9876500001 | password123 |
+| Samuel | Parking Owner | 9876500002 | password123 |
+| Ajay | Parking Owner | 9876500003 | password123 |
+| Dan | Parking Owner | 9876500004 | password123 |
+| David | Parking Owner | 9876500005 | password123 |
+>>>>>>> 9924c96f6cfc77c9ff4a749bac5bd0194b9dcd32
 
-**Testing both roles simultaneously:**
+### 📍 Seeded Demo Parking Listings
+
+Sample parking owners come with pre-loaded Chennai parking listings.
+
+| Owner | Location | Category | Pricing | Availability |
+|---|---|---|---|---|
+| Samuel | T Nagar | Regular Parking | ₹25/hour | 24/7 |
+| David | Egmore | Regular Parking | ₹40/hour | 7 AM – 10 PM |
+| Ajay | Anna Nagar | EV + Parking | ₹18/kWh | 24/7 |
+| Dan | Velachery | EV + Parking | ₹22/kWh | 8 AM – 11 PM |
+
+### 🧪 Testing Both User Roles Simultaneously
+
+To test the driver and parking owner functionalities:
 
 1. Open EzPark in two separate browser windows or tabs.
 2. Log in as a Driver in the first window.
 3. Log in as a Parking Owner in the second window.
 4. Test parking listings, bookings, OTP verification, and GPS tracking.
-5. Observe synchronized application updates across both windows.
+5. Observe application updates across both windows.
 
 ---
 
