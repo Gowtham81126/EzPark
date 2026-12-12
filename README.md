@@ -47,11 +47,11 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ### 🏠 Landing Page
 
-<img width="1898" height="864" alt="ezpark-dashboard" src="https://github.com/user-attachments/assets/34147489-0126-4c56-ac68-6a68b9e3faab" />
+<img width="1896" height="862" alt="ezpark-landing" src="https://github.com/user-attachments/assets/6b5ba3a0-43c5-4c92-95d2-33e92f5db08b" />
 
 ### 📊 Dashboard
 
-<img width="1897" height="861" alt="ezpark-landing" src="https://github.com/user-attachments/assets/013922aa-791f-43e9-85de-79715a014deb" />
+<img width="1897" height="857" alt="ezpark-dashboard" src="https://github.com/user-attachments/assets/75399934-ed05-4537-8c2e-360fdbcb1818" />
 
 ---
 
