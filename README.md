@@ -2,9 +2,9 @@
 
 **EzPark** is a peer-to-peer parking marketplace that connects drivers looking for convenient parking spaces with owners who want to monetize their unused parking areas.
 
-Drivers can discover nearby parking spaces, including EV charging-enabled spots, make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
+Drivers can discover nearby parking spaces — including EV charging-enabled spots — make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
 
-With real-time availability, GPS tracking, transparent hourly pricing, automated billing, vehicle insurance benefits, and a seamless booking lifecycle, EzPark makes parking smarter, safer, and more accessible.
+With real-time availability, GPS tracking, transparent hourly pricing (parking and EV charging billed separately but shown itemized), automated time-based billing, vehicle insurance benefits, and a seamless booking lifecycle, EzPark makes parking smarter, safer, and more accessible.
 
 ---
 
@@ -17,22 +17,23 @@ With real-time availability, GPS tracking, transparent hourly pricing, automated
 - **Instant Booking** – Reserve available parking slots in seconds and access owner details.
 - **Turn-by-Turn Navigation** – Navigate directly to booked parking locations using Leaflet Routing Machine.
 - **OTP-Secured Entry & Exit** – Secure parking access and vehicle handover through unique one-time passwords.
-- **Transparent Pricing** – View detailed payment breakdowns, including bundled hourly rates, grace periods, overtime fees, and fairness adjustments.
-- **EV Charging Awareness** – View all-inclusive hourly rates (parking + power bundled) and charger socket types (e.g., 15A/16A socket or 3.3 kW wall box) before booking.
+- **Transparent Pricing** – View detailed, itemized payment breakdowns — Parking and EV Charging shown as separate line items — plus grace periods, overtime fees, and fairness adjustments.
+- **EV Charging Awareness** – View charger socket types (15A/16A socket, 3.3 kW wall box, 7.4 kW AC, up to 22 kW three-phase) and per-hour charging rates before booking.
 - **Real-Time GPS Tracking** – Share live location with parking owners throughout an active booking.
 - **Ratings & Reviews** – Rate parking experiences based on punctuality, behavior, and reliability.
 
 ### 🅿️ Parking Owner Features
 
-- **List Parking Spaces** – Register driveways, garages, private lots, or residential EV charging spots (standard 15A/16A sockets or home wall boxes) without needing specialized OCPP hardware.
+- **List Parking Spaces** – Register driveways, garages, private lots, or residential EV charging spots (standard 15A/16A sockets up to 22 kW AC chargers) without needing specialized OCPP hardware.
 - **Two Listing Categories** – Choose between Regular Parking and Parking + EV Charging.
-- **Bundled Hourly EV Pricing** – Set simple, all-inclusive hourly rates (₹/hour) that combine parking space rental and home electricity usage.
+- **Split Hourly Pricing** – Set a parking price (₹/hour) and, for EV spots, a separate EV charging rate (₹/hour) — simple and transparent, with suggested rates based on charger type.
+- **Charger Type Selection** – Pick from 4 charger/socket types; each shows its kW rating and a suggested hourly rate.
 - **Booking Dashboard** – Manage incoming reservations, driver arrivals, active bookings, and earnings.
 - **Category Management** – Filter and manage Regular and EV-enabled parking spaces separately.
 - **Live Driver Tracking** – Monitor the real-time location of drivers with confirmed bookings.
-- **OTP-Verified Access** – Ensure secure parking entry and exact charging time verification through booking-specific Entry and Exit OTPs.
+- **OTP-Verified Access** – Ensure secure parking entry and exact session verification through booking-specific Entry and Exit OTPs.
 - **Flexible Availability Management** – Open or close parking slots with instant availability updates.
-- **Automated Time-Based Billing** – Automatically calculate bundled hourly charges, overtime fees, grace periods, and fairness adjustments based on OTP-verified session duration.
+- **Automated Time-Based Billing** – Automatically calculate parking + charging charges, overtime fees, grace periods, and fairness adjustments based on OTP-verified session duration.
 
 ### 🛡️ Security & Additional Features
 
@@ -159,29 +160,42 @@ EzPark provides transparent parking and EV charging fees through an automated ti
 
 ### Key Pricing Components
 
-- **Base Hourly Charges** – Hourly parking rates configured by the owner for **Regular Parking**, or all-inclusive hourly bundles (parking + electricity combined) for **Parking + EV Charging**.
+- **Parking Hourly Rate** – An hourly parking price (₹/hour) configured by the owner, applied to every listing.
+- **EV Charging Rate** – For EV-enabled listings, a separate hourly charging rate (₹/hour) set by the owner on top of the parking price.
+- **Effective Hourly Rate** – For EV slots, billing uses `parking price + EV charging rate`; regular slots bill at the parking price alone.
 - **Overstay Grace Period** – A 5-minute grace period before overtime charges apply.
-- **Dynamic Overtime Charges** – Additional time-based charges calculated automatically if a vehicle remains parked or plugged in past the booked duration.
+- **Dynamic Overtime Charges** – Additional time-based charges calculated automatically at 1.3× the effective hourly rate if a vehicle remains parked past the booked duration.
 - **Fairness Adjustments** – Adjustments for delays caused by parking owners.
+- **Itemized Invoice** – The final bill lists **Parking** and **EV Charging** as separate line items for EV bookings.
 - **Automated Session Billing** – Automatically calculates total parking and charging fees from verified Entry OTP and Exit OTP timestamps, eliminating disputes over manual meter readings.
 - **Platform Fee** – A small, transparent fee applied to every successful booking transaction.
-- **Vehicle Insurance Fund Allocation** – A predefined portion of the platform fee is allocated to a dedicated Vehicle Insurance Support Fund, helping eligible drivers access insurance benefits through authorized providers.
+- **Vehicle Insurance Fund Allocation** – A predefined portion of the platform fee is allocated to a dedicated Vehicle Insurance Support Fund.
 
-Drivers can review the detailed payment breakdown, including applicable platform fees, before confirming their bookings.
+Drivers can review the detailed, itemized payment breakdown before confirming their bookings.
 
 ---
 
 ## ⚡ EV Charging System
 
-EzPark enables peer-to-peer EV charging using standard residential electrical setups—such as 15A/16A 3-pin sockets and basic home wall boxes—without requiring smart OCPP hardware.
+EzPark enables peer-to-peer EV charging using standard residential electrical setups — from 15A/16A 3-pin sockets to 22 kW AC chargers — without requiring smart OCPP hardware.
+
+### Charger Types
+
+Owners pick one of four charger/socket types when creating an EV listing. Each shows its power rating and a suggested hourly rate:
+
+| Charger Type | Power Rating | Suggested Rate |
+|---|---|---|
+| 15A / 16A 3-Pin Socket | up to 3.3 kW | ₹30/hr |
+| 3.3 kW Wall Box | 3.3 kW | ₹30/hr |
+| 7.4 kW Single-Phase AC (Type 2) | 7.4 kW | ₹70/hr |
+| 11 kW – 22 kW Three-Phase AC (Type 2) | up to 22 kW | ₹150/hr |
 
 ### How It Works
 
-1. Parking owners create a listing under **Parking + EV Charging** and specify their charger type (e.g., 15A/16A socket or 3.3 kW wall box).
-2. Owners configure a single, all-inclusive hourly rate (₹/hour) that bundles space rental with estimated electricity usage.
-3. Drivers discover EV-enabled parking spaces and view the bundled hourly rate before making a reservation.
-4. At arrival, Entry OTP verification starts the active session and power delivery; at departure, Exit OTP verification ends the session.
-5. EzPark automatically calculates the final bill based on exact session duration and any applicable overstay charges, ensuring simple and dispute-free billing for both hosts and drivers.
+1. Parking owners create a listing under **Parking + EV Charging**, select their charger type, and set a parking price plus a separate EV charging rate (₹/hour).
+2. Drivers discover EV-enabled parking spaces and see the charger type and both rates before making a reservation.
+3. At arrival, Entry OTP verification starts the active session; at departure, Exit OTP verification ends the session.
+4. EzPark automatically calculates the final bill as `(parking rate + EV charging rate) × session duration`, plus any overstay charges — itemized as separate Parking and EV Charging lines for full transparency.
 
 ---
 
@@ -269,8 +283,8 @@ Sample parking owners come with pre-loaded Chennai parking listings.
 |---|---|---|---|---|
 | Samuel | T Nagar | Regular Parking | ₹25/hour | 24/7 |
 | David | Egmore | Regular Parking | ₹40/hour | 7 AM – 10 PM |
-| Ajay | Anna Nagar | EV + Parking | ₹18/kWh | 24/7 |
-| Dan | Velachery | EV + Parking | ₹22/kWh | 8 AM – 11 PM |
+| Ajay | Anna Nagar | EV + Parking (3.3 kW Wall Box) | ₹25 parking + ₹30 charging /hr | 24/7 |
+| Dan | Velachery | EV + Parking (7.4 kW AC) | ₹40 parking + ₹70 charging /hr | 8 AM – 11 PM |
 
 ### 🧪 Testing Both User Roles Simultaneously
 
