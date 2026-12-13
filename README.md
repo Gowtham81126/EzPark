@@ -32,7 +32,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 - **Live Driver Tracking** – Monitor the real-time location of drivers with confirmed bookings.
 - **OTP-Verified Access** – Ensure secure parking entry through booking-specific OTP verification.
 - **Flexible Availability Management** – Open or close parking slots with instant availability updates.
-- **Automated Billing** – Calculate overtime charges, grace periods, and fairness adjustments automatically.
+- **Automated Billing** – Calculate overtime charges, grace periods, fairness adjustments automatically, and EV charging costs automatically using OCPP.
 
 ### 🛡️ Security & Additional Features
 
