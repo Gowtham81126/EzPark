@@ -20,7 +20,6 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 - **Transparent Pricing** – View detailed payment breakdowns, including base charges, grace periods, overtime fees, and fairness adjustments.
 - **EV Charging Awareness** – View per-kWh charging rates on EV-enabled parking listings before booking.
 - **Real-Time GPS Tracking** – Share live location with parking owners throughout an active booking.
-- **Vehicle Insurance Support Fund** – Contribute to a dedicated Insurance Fund through a small platform fee on successful bookings, helping eligible drivers access insurance benefits through authorized partners and fostering a safer, more secure parking community.
 - **Ratings & Reviews** – Rate parking experiences based on punctuality, behavior, and reliability.
 
 ### 🅿️ Parking Owner Features
