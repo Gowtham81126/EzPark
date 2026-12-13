@@ -27,7 +27,6 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 - **List Parking Spaces** – Register driveways, garages, private lots, or EV-ready parking spaces to generate additional income.
 - **Two Listing Categories** – Choose between Regular Parking and Parking + EV Charging.
 - **Per-kWh EV Charging Pricing** – Set custom electricity rates (₹/kWh) for home-based EV charging.
-- **OCPP-Based EV Charger Management** – Integrate OCPP-compatible EV chargers to monitor charging status and energy consumption.
 - **Booking Dashboard** – Manage incoming reservations, driver arrivals, active bookings, and earnings.
 - **Category Management** – Filter and manage Regular and EV-enabled parking spaces separately.
 - **Live Driver Tracking** – Monitor the real-time location of drivers with confirmed bookings.
@@ -68,7 +67,6 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 | Map Integration | Leaflet |
 | Map Components | React-Leaflet |
 | Route Navigation | Leaflet Routing Machine |
-| EV Charger Communication | OCPP |
 | Data Persistence | Browser localStorage |
 
 ---
@@ -184,8 +182,7 @@ EzPark supports peer-to-peer EV charging by allowing parking owners to list thei
 2. Owners configure their electricity charging rate in ₹/kWh.
 3. Drivers discover EV-enabled parking spaces.
 4. Drivers view the charging rate before making a reservation.
-5. OCPP-compatible EV chargers can communicate with the platform for charging management and monitoring.
-6. The EV charging facility is provided by the parking owner.
+5. The EV charging facility is provided by the parking owner.
 
 The platform supports EV charging listings alongside regular parking spaces, enabling parking owners to offer their charging facilities to EV drivers.
 
