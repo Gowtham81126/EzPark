@@ -129,7 +129,6 @@ Every parking listing can include photos so drivers can see the space before boo
 - **Owner uploads** – In step 3 of the listing wizard, owners upload a minimum of 3 and up to 7 photos. The form suggests capturing the parking environment, entrance gate, and side/alternate views of the space.
 - **Automatic compression** – Uploaded images are resized (max 1280px) and compressed to JPEG before storage, keeping listings lightweight.
 - **Driver viewing** – Inside the **Book Parking** panel, drivers can open a full-screen gallery with large images, thumbnail navigation, arrow keys, and prev/next controls.
-- **Seeded listings** – Demo listings ship with local sample photos from `public/images/parking/`.
 
 ---
 
