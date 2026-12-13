@@ -163,8 +163,7 @@ EzPark provides transparent parking charges through an automated pricing and bil
 - **Overstay Grace Period** – A 5-minute grace period before overtime charges apply.
 - **Dynamic Overtime Charges** – Additional charges calculated based on extended parking duration.
 - **Fairness Adjustments** – Adjustments for delays caused by parking owners.
-- **Automated Final Billing** – Automatic calculation of the final payable amount.
-- **EV Charging Rates** – Electricity charges displayed in ₹/kWh for EV-enabled listings.
+- **Automated Billing & EV Charging** – Automatically calculate parking fees, grace periods, overtime charges, and EV charging costs using OCPP-based charger integration and configured ₹/kWh rates.
 - **Platform Fee** – A small, transparent fee applied to every successful parking transaction.
 - **Vehicle Insurance Fund Allocation** – A predefined portion of the platform fee is allocated to a dedicated Vehicle Insurance Support Fund, helping eligible drivers access insurance benefits through authorized providers.
 
