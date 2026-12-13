@@ -129,7 +129,6 @@ Every parking listing can include photos so drivers can see the space before boo
 - **Owner uploads** – In step 3 of the listing wizard, owners upload a minimum of 3 and up to 7 photos. The form suggests capturing the parking environment, entrance gate, and side/alternate views of the space.
 - **Automatic compression** – Uploaded images are resized (max 1280px) and compressed to JPEG before storage, keeping listings lightweight.
 - **Driver viewing** – Inside the **Book Parking** panel, drivers can open a full-screen gallery with large images, thumbnail navigation, arrow keys, and prev/next controls.
-- **Seeded listings** – Demo listings ship with local sample photos from `public/images/parking/`.
 
 ---
 
@@ -183,7 +182,6 @@ EzPark provides transparent parking and EV charging fees through an automated ti
 - **Fairness Adjustments** – Adjustments for delays caused by parking owners.
 - **Itemized Invoice** – The final bill lists **Parking** and **EV Charging** as separate line items for EV bookings.
 - **Automated Session Billing** – Automatically calculates total parking and charging fees from verified Entry OTP and Exit OTP timestamps, eliminating disputes over manual meter readings.
-- **Platform Fee** – A small, transparent fee applied to every successful booking transaction.
 - **Vehicle Insurance Fund Allocation** – A predefined portion of the platform fee is allocated to a dedicated Vehicle Insurance Support Fund.
 
 Drivers can review the detailed, itemized payment breakdown before confirming their bookings.
@@ -342,6 +340,8 @@ To test the driver and parking owner functionalities:
 ---
 
 > **Note:** EzPark is a demo application — all data (accounts, listings, bookings, photos) is stored in the browser's localStorage. It resets if browser data is cleared and does not sync across devices. The repo is intended to demonstrate the product flow and UI.
+
+---
 
 <p align="center">
   <b>Developed by Gowtham S</b>
