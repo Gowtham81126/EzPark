@@ -182,7 +182,6 @@ EzPark provides transparent parking and EV charging fees through an automated ti
 - **Fairness Adjustments** – Adjustments for delays caused by parking owners.
 - **Itemized Invoice** – The final bill lists **Parking** and **EV Charging** as separate line items for EV bookings.
 - **Automated Session Billing** – Automatically calculates total parking and charging fees from verified Entry OTP and Exit OTP timestamps, eliminating disputes over manual meter readings.
-- **Platform Fee** – A small, transparent fee applied to every successful booking transaction.
 - **Vehicle Insurance Fund Allocation** – A predefined portion of the platform fee is allocated to a dedicated Vehicle Insurance Support Fund.
 
 Drivers can review the detailed, itemized payment breakdown before confirming their bookings.
