@@ -328,7 +328,7 @@ To test the driver and parking owner functionalities:
 
 ---
 
-> **Note:** EzPark is a demo application — all data (accounts, listings, bookings, photos) is stored in the browser's localStorage. It resets if browser data is cleared and does not sync across devices. The repo is intended to demonstrate the product flow and UI.
+> **Note:** EzPark is a demo application — all data (accounts, listings, bookings, photos) is stored in the browser's localStorage. It resets if browser data is cleared and does not sync across devices. The repo is intended to demonstrate the product flow and UI. And it may lack some specified features and functionalities.
 
 ---
 
