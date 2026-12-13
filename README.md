@@ -55,8 +55,7 @@ With real-time availability, GPS tracking, transparent hourly pricing (parking a
 
 ---
 
-## 🛠️ Tech Stack
-      (Demo app)
+## 🛠️ Tech Stack (Demo app)
 
 | Layer | Technology |
 |---|---|
@@ -73,8 +72,7 @@ With real-time availability, GPS tracking, transparent hourly pricing (parking a
 
 ---
 
-## 📁 Project Structure
-        (Demo app)
+## 📁 Project Structure (Demo app)
 
 ```text
 EzPark/
@@ -219,7 +217,7 @@ This ensures that parking access and booking completion follow a controlled veri
 
 ## 🚀 Getting Started
 
-Follow these steps to run EzPark locally.
+Follow these steps to run EzPark (Demo app) locally.
 
 ### Prerequisites
 
