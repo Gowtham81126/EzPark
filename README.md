@@ -56,6 +56,7 @@ With real-time availability, GPS tracking, transparent hourly pricing (parking a
 ---
 
 ## 🛠️ Tech Stack
+      (Demo app)
 
 | Layer | Technology |
 |---|---|
@@ -73,6 +74,7 @@ With real-time availability, GPS tracking, transparent hourly pricing (parking a
 ---
 
 ## 📁 Project Structure
+        (Demo app)
 
 ```text
 EzPark/
