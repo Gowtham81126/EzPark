@@ -294,12 +294,12 @@ EzPark automatically initializes the following demo accounts on first load.
 
 Sample parking owners come with pre-loaded Chennai parking listings, each with 3 sample photos.
 
-| Owner | Location | Category | Pricing | Photos |
+| Owner | Location | Category | Pricing | Availability |
 |---|---|---|---|---|
 | Samuel | T Nagar | Regular Parking | ₹25/hour | 24/7 |
 | David | Egmore | Regular Parking | ₹40/hour | 7 AM – 10 PM |
-| Ajay | Anna Nagar | EV + Parking | ₹18/kWh | 24/7 |
-| Dan | Velachery | EV + Parking | ₹22/kWh | 8 AM – 11 PM |
+| Ajay | Anna Nagar | EV + Parking (3.3 kW Wall Box) | ₹25 parking + ₹30 charging /hr | 24/7 |
+| Dan | Velachery | EV + Parking (7.4 kW AC) | ₹40 parking + ₹70 charging /hr | 8 AM – 11 PM |
 
 ### 🧪 Testing Both User Roles Simultaneously
 
