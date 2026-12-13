@@ -162,17 +162,3 @@ export function calculatePaymentBreakdown(booking, slot) {
 export function formatPaymentAmount(amount) {
   return `₹${Math.abs(amount).toFixed(2)}`
 }
-
-/**
- * Get payment status based on booking status
- */
-export function getPaymentStatus(booking) {
-  if (booking.status === 'COMPLETED') {
-    return 'PAYMENT_DUE'
-  } else if (booking.status === 'CANCELLED') {
-    return 'CANCELLED'
-  } else if (booking.status === 'ACTIVE' || booking.status === 'OVERSTAYING') {
-    return 'IN_PROGRESS'
-  }
-  return 'PENDING'
-}

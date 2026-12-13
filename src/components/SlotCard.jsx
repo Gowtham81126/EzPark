@@ -3,14 +3,12 @@ import { useStore } from '../store/useStore'
 import { formatAvailability } from '../utils/availabilityFormatter'
 import { getSlotAvailabilityText, isSlotAvailableForBooking } from '../utils/slotAvailabilityManager'
 import { isParkingOpen, getRemainingOpenTime, formatCountdown } from '../utils/timeAvailability'
-import { getNextSlotAvailability, formatNextSlotAvailability } from '../utils/nextSlotAvailability'
 import ParkingCategoryBadge from './ParkingCategoryBadge'
 import { getParkingCategory, getParkingCategoryMeta, getEvChargingLabel, getEvChargerTypeLabel } from '../utils/parkingCategories'
 
 function SlotCard({ slot, view, onBook, calculatedDistance }) {
-  const { bookings, toggleSlotAvailability, removeEntireLocation } = useStore()
+  const { toggleSlotAvailability, removeEntireLocation } = useStore()
   const [countdown, setCountdown] = useState(null)
-  const [nextSlotCountdown, setNextSlotCountdown] = useState(null)
   const [removeError, setRemoveError] = useState(null)
   const isAvailable = slot.isAvailable
   const isFull = slot.availableSlots === 0
@@ -31,24 +29,6 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
 
     return () => clearInterval(interval)
   }, [slot])
-
-  // Update next slot countdown every minute when full
-  useEffect(() => {
-    if (!isFull) {
-      setNextSlotCountdown(null)
-      return
-    }
-
-    const updateNextSlotCountdown = () => {
-      const nextSlotInfo = getNextSlotAvailability(slot, bookings)
-      setNextSlotCountdown(formatNextSlotAvailability(nextSlotInfo))
-    }
-
-    updateNextSlotCountdown()
-    const interval = setInterval(updateNextSlotCountdown, 60000) // Update every minute
-
-    return () => clearInterval(interval)
-  }, [slot, bookings, isFull])
 
   if (view === 'driver') {
     const isTimeClosed = !isOpen && !isFull

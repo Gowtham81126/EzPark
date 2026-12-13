@@ -488,62 +488,6 @@ const useStore = create((set, get) => ({
     return get().bookings.filter((b) => b.ownerId === ownerId)
   },
 
-  verifyOTP: (bookingId, enteredOTP) => {
-    const { bookings, transitionBooking, addNotification, addSystemLog } = get()
-    const booking = bookings.find((b) => b.id === bookingId)
-
-    if (!booking) {
-      addSystemLog({
-        type: 'error',
-        message: `OTP verification failed: booking ${bookingId} not found`,
-        details: { bookingId }
-      })
-      return { success: false, error: 'BOOKING_NOT_FOUND' }
-    }
-
-    if (booking.status !== BookingStatus.CONFIRMED) {
-      addSystemLog({
-        type: 'error',
-        message: `OTP verification failed: invalid status for booking ${bookingId}`,
-        details: { bookingId, status: booking.status }
-      })
-      return { success: false, error: 'INVALID_STATUS' }
-    }
-
-    if (booking.entryOTP !== enteredOTP) {
-      addSystemLog({
-        type: 'warning',
-        message: `Invalid OTP entered for booking ${bookingId}`,
-        details: { bookingId, enteredOTP }
-      })
-      return { success: false, error: 'INVALID_OTP' }
-    }
-
-    // Transition directly to ACTIVE (driver verified OTP and starts parking)
-    const activeResult = transitionBooking(bookingId, BookingStatus.ACTIVE)
-    if (!activeResult.success) {
-      return activeResult
-    }
-
-    addSystemLog({
-      type: 'action',
-      message: `Driver verified OTP and started parking for booking ${bookingId}`,
-      details: { bookingId }
-    })
-
-    // Add notification to owner
-    addNotification({
-      message: `Driver has arrived and started parking for booking ${bookingId}`,
-      type: 'booking',
-      timestamp: new Date().toISOString(),
-      forRole: 'owner',
-      forUserId: booking.ownerId,
-      bookingId: booking.id,
-    })
-
-    return { success: true, booking: activeResult.booking }
-  },
-
   ownerVerifyOTP: (bookingId, enteredOTP) => {
     const { bookings, transitionBooking, addNotification, addSystemLog } = get()
     const booking = bookings.find((b) => b.id === bookingId)
@@ -775,77 +719,6 @@ const useStore = create((set, get) => ({
     return { success: true }
   },
 
-  verifyExitOTP: (bookingId, enteredOTP) => {
-    const { bookings, transitionBooking, addNotification, addSystemLog } = get()
-    const booking = bookings.find((b) => b.id === bookingId)
-
-    if (!booking) {
-      addSystemLog({
-        type: 'error',
-        message: `Exit OTP verification failed: booking ${bookingId} not found`,
-        details: { bookingId }
-      })
-      return { success: false, error: 'BOOKING_NOT_FOUND' }
-    }
-
-    if (booking.status !== BookingStatus.ACTIVE && booking.status !== BookingStatus.OVERSTAYING) {
-      addSystemLog({
-        type: 'error',
-        message: `Exit OTP verification failed: invalid status for booking ${bookingId}`,
-        details: { bookingId, status: booking.status }
-      })
-      return { success: false, error: 'INVALID_STATUS' }
-    }
-
-    if (!booking.exitOTP) {
-      addSystemLog({
-        type: 'error',
-        message: `Exit OTP verification failed: exit OTP not generated for booking ${bookingId}`,
-        details: { bookingId }
-      })
-      return { success: false, error: 'EXIT_OTP_NOT_GENERATED' }
-    }
-
-    if (booking.exitOTP !== enteredOTP) {
-      addSystemLog({
-        type: 'warning',
-        message: `Invalid exit OTP entered for booking ${bookingId}`,
-        details: { bookingId, enteredOTP }
-      })
-      return { success: false, error: 'INVALID_OTP' }
-    }
-
-    // Transition to COMPLETED
-    const result = transitionBooking(bookingId, BookingStatus.COMPLETED)
-    
-    if (result.success) {
-      addSystemLog({
-        type: 'action',
-        message: `Driver exited parking for booking ${bookingId}`,
-        details: { bookingId, slotId: booking.slotId }
-      })
-
-      // Free the parking slot
-      const { parkingSlots } = get()
-      const updatedSlots = parkingSlots.map((slot) =>
-        slot.id === booking.slotId ? { ...slot, availability: true } : slot
-      )
-      set({ parkingSlots: updatedSlots })
-
-      // Add notification
-      addNotification({
-        message: `Parking session completed for booking ${bookingId}`,
-        type: 'booking',
-        timestamp: new Date().toISOString(),
-        forRole: 'both',
-        forUserId: booking.driverId,
-        bookingId: bookingId,
-      })
-    }
-
-    return result
-  },
-
   ownerVerifyExitOTP: (bookingId, enteredOTP) => {
     const { bookings, transitionBooking, addNotification, addSystemLog } = get()
     const booking = bookings.find((b) => b.id === bookingId)
@@ -1061,26 +934,6 @@ const useStore = create((set, get) => ({
     return (total / ratedBookings.length).toFixed(1)
   },
 
-  getSlotAverageRating: (slotId, ownerId) => {
-    const { bookings } = get()
-    if (!slotId) return '0.0'
-
-    const ratedBookings = (bookings || []).filter(
-      (b) => b.slotId === slotId && b.status === BookingStatus.COMPLETED && b.driverHasRated && Number(b.ownerRating) > 0
-    )
-
-    if (ratedBookings.length > 0) {
-      const total = ratedBookings.reduce((sum, b) => sum + Number(b.ownerRating), 0)
-      return (total / ratedBookings.length).toFixed(1)
-    }
-
-    if (ownerId) {
-      return get().getOwnerAverageRating(ownerId)
-    }
-
-    return '0.0'
-  },
-
   submitRating: async (bookingId, userType, ratings) => {
     const { bookings, parkingSlots, addNotification, addSystemLog } = get()
     const idx = bookings.findIndex((b) => b.id === bookingId)
@@ -1180,25 +1033,6 @@ const useStore = create((set, get) => ({
     return { success: true, booking: updatedBooking }
   },
 
-  // ── Slot Visibility Logic (based on owner rating) ──────────────
-  getVisibleSlots: (minOwnerRating = 0.0) => {
-    const { parkingSlots } = get()
-    return parkingSlots.filter((slot) => slot.ownerRating >= minOwnerRating)
-  },
-
-  // ── Booking Priority Logic (based on driver rating) ────────────
-  getDriverPriorityScore: (driverId) => {
-    return get().getDriverAverageRating(driverId)
-  },
-
-  sortBookingsByDriverPriority: (bookings) => {
-    return [...bookings].sort((a, b) => {
-      const priorityA = parseFloat(get().getDriverPriorityScore(a.driverId))
-      const priorityB = parseFloat(get().getDriverPriorityScore(b.driverId))
-      return priorityB - priorityA // Higher priority first
-    })
-  },
-
   markInvoiceShown: async (bookingId) => {
     const { bookings } = get()
     const updated = bookings.map(b =>
@@ -1217,79 +1051,6 @@ const useStore = create((set, get) => ({
     set({ bookings: updated })
     get().saveBookingsToStorage()
     await userDatabase.updateBooking(bookingId, { invoiceShownToOwner: true })
-  },
-
-  // ── Slot Management ──────────────────────────────────────────────
-  addSlot: (slotId) => {
-    const { parkingSlots, addSystemLog } = get()
-    const idx = parkingSlots.findIndex((s) => s.id === slotId)
-
-    if (idx === -1) {
-      addSystemLog({
-        type: 'error',
-        message: `Add slot failed: slot ${slotId} not found`,
-        details: { slotId }
-      })
-      return { success: false, error: 'SLOT_NOT_FOUND' }
-    }
-
-    const updatedSlots = [...parkingSlots]
-    updatedSlots[idx] = {
-      ...updatedSlots[idx],
-      totalSlots: (updatedSlots[idx].totalSlots || 1) + 1,
-      availableSlots: (updatedSlots[idx].availableSlots || 0) + 1
-    }
-    set({ parkingSlots: updatedSlots })
-    get().saveParkingSlotsToStorage()
-
-    addSystemLog({
-      type: 'action',
-      message: `Added 1 slot to ${updatedSlots[idx].name}`,
-      details: { slotId, newTotal: updatedSlots[idx].totalSlots }
-    })
-
-    return { success: true, slot: updatedSlots[idx] }
-  },
-
-  removeOneSlot: (slotId) => {
-    const { parkingSlots, addSystemLog } = get()
-    const idx = parkingSlots.findIndex((s) => s.id === slotId)
-
-    if (idx === -1) {
-      addSystemLog({
-        type: 'error',
-        message: `Remove slot failed: slot ${slotId} not found`,
-        details: { slotId }
-      })
-      return { success: false, error: 'SLOT_NOT_FOUND' }
-    }
-
-    const slot = parkingSlots[idx]
-    if (slot.totalSlots <= 1) {
-      addSystemLog({
-        type: 'warning',
-        message: `Cannot remove slot: ${slot.name} has only 1 slot`,
-        details: { slotId }
-      })
-      return { success: false, error: 'CANNOT_REMOVE_LAST_SLOT', message: 'Use "Remove Entire Location" instead' }
-    }
-
-    const updatedSlots = [...parkingSlots]
-    updatedSlots[idx] = {
-      ...updatedSlots[idx],
-      totalSlots: updatedSlots[idx].totalSlots - 1,
-      availableSlots: Math.max(0, updatedSlots[idx].availableSlots - 1)
-    }
-    set({ parkingSlots: updatedSlots })
-    get().saveParkingSlotsToStorage()
-
-    addSystemLog({
-      type: 'action',
-      message: `Removed 1 slot from ${slot.name}`,
-      details: { slotId, newTotal: updatedSlots[idx].totalSlots }
-    })
-
-    return { success: true, slot: updatedSlots[idx] }
   },
 
   removeEntireLocation: (slotId) => {

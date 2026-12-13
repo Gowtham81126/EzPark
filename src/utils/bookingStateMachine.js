@@ -35,23 +35,15 @@ function generateOTP() {
   return Math.floor(1000 + Math.random() * 9000).toString()
 }
 
-export function isValidTransition(currentState, newState) {
+function isValidTransition(currentState, newState) {
   const allowed = VALID_TRANSITIONS[currentState]
   if (!allowed) return false
   return allowed.has(newState)
 }
 
-export function getValidTransitions(currentState) {
+function getValidTransitions(currentState) {
   const allowed = VALID_TRANSITIONS[currentState]
   return allowed ? [...allowed] : []
-}
-
-export function isTerminalState(state) {
-  return (
-    state === BookingStatus.COMPLETED ||
-    state === BookingStatus.CANCELLED ||
-    state === BookingStatus.EXPIRED
-  )
 }
 
 // ── Timestamp field per state ───────────────────────────────────
