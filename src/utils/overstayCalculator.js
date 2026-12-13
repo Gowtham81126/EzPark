@@ -20,7 +20,7 @@ export function calculateOvertimeRates(hourlyPrice) {
  * Get overstay data for a booking at a specific time
  * @param {Object} booking - The booking object
  * @param {number} now - Current timestamp in milliseconds
- * @param {number} hourlyPrice - Hourly price for dynamic rate calculation (optional, defaults to ₹30/hr)
+ * @param {number} hourlyPrice - Effective hourly rate for dynamic rate calculation. For EV slots this is parking price + EV charging rate; otherwise the base parking price. Defaults to ₹30/hr.
  * @returns {Object} - { overstayMs, extraCharges, isInGrace, rates }
  */
 export function getOverstayData(booking, now, hourlyPrice = 30) {

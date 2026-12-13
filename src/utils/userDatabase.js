@@ -91,6 +91,11 @@ const SAMPLE_PARKING_SLOTS = [
       ownerRating: 0,
       type: 'open',
       parkingCategory: PARKING_CATEGORIES.REGULAR,
+      photos: [
+        '/images/parking/parking-1.jpg',
+        '/images/parking/parking-2.jpg',
+        '/images/parking/parking-3.jpg',
+      ],
       totalSlots: 4,
       availableSlots: 4,
       availability: {
@@ -115,6 +120,11 @@ const SAMPLE_PARKING_SLOTS = [
       ownerRating: 0,
       type: 'open',
       parkingCategory: PARKING_CATEGORIES.REGULAR,
+      photos: [
+        '/images/parking/parking-4.jpg',
+        '/images/parking/parking-5.jpg',
+        '/images/parking/parking-6.jpg',
+      ],
       totalSlots: 3,
       availableSlots: 3,
       availability: {
@@ -137,13 +147,18 @@ const SAMPLE_PARKING_SLOTS = [
     slot: {
       name: 'Anna Nagar EV Parking',
       address: 'Anna Nagar 2nd Avenue, Chennai',
-      price: 60,
+      price: 25,
       distance: 0,
       isAvailable: true,
       ownerRating: 0,
       type: 'open',
       parkingCategory: PARKING_CATEGORIES.EV_CHARGING,
-      evCharging: { pricePerKwh: 18 },
+      evCharging: { chargerType: 'wallbox_3_3kw', kW: 3.3, hourlyRate: 30 },
+      photos: [
+        '/images/parking/parking-7.jpg',
+        '/images/parking/parking-8.jpg',
+        '/images/parking/parking-9.jpg',
+      ],
       totalSlots: 2,
       availableSlots: 2,
       availability: {
@@ -162,13 +177,18 @@ const SAMPLE_PARKING_SLOTS = [
     slot: {
       name: 'Velachery EV Parking',
       address: 'Velachery Main Road, Chennai',
-      price: 75,
+      price: 40,
       distance: 0,
       isAvailable: true,
       ownerRating: 0,
       type: 'open',
       parkingCategory: PARKING_CATEGORIES.EV_CHARGING,
-      evCharging: { pricePerKwh: 22 },
+      evCharging: { chargerType: 'ac_7_4kw', kW: 7.4, hourlyRate: 70 },
+      photos: [
+        '/images/parking/parking-10.jpg',
+        '/images/parking/parking-11.jpg',
+        '/images/parking/parking-12.jpg',
+      ],
       totalSlots: 2,
       availableSlots: 2,
       availability: {
@@ -352,11 +372,15 @@ export const userDatabase = {
           const sampleEvCharging = sample.slot.evCharging ?? null
           const existingEvCharging = slots[existingIndex].evCharging ?? null
           const evChargingChanged = JSON.stringify(existingEvCharging) !== JSON.stringify(sampleEvCharging)
-          if (slots[existingIndex].name !== sample.slot.name || evChargingChanged) {
+          const priceChanged = slots[existingIndex].price !== sample.slot.price
+          const photosChanged = JSON.stringify(slots[existingIndex].photos ?? null) !== JSON.stringify(sample.slot.photos ?? null)
+          if (slots[existingIndex].name !== sample.slot.name || evChargingChanged || priceChanged || photosChanged) {
             slots[existingIndex] = {
               ...slots[existingIndex],
               name: sample.slot.name,
-              evCharging: sampleEvCharging
+              price: sample.slot.price,
+              evCharging: sampleEvCharging,
+              photos: sample.slot.photos ?? slots[existingIndex].photos
             }
             changed = true
           }

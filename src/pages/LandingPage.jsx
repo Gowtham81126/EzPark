@@ -48,7 +48,7 @@ function LandingPage() {
         </svg>
       ),
       title: 'Transparent Pricing',
-      description: 'Full payment breakdown before you confirm — no hidden fees, ever.',
+      description: 'Full payment breakdown before you confirm — parking and EV charging itemized, no hidden fees, ever.',
     },
     {
       icon: (
@@ -269,7 +269,7 @@ function LandingPage() {
                 <h3 className="text-xl font-bold text-emerald-700">Parking + EV Charging</h3>
               </div>
               <p className="text-sm text-emerald-700 leading-relaxed">
-                EV-ready spaces with charging included — pay a transparent per-kWh rate set by the owner, just like charging at home.
+                EV-ready spaces with charging billed by the hour — choose from 15A/16A sockets up to 22 kW AC chargers, with a transparent parking + charging rate set by the owner.
               </p>
             </div>
           </div>

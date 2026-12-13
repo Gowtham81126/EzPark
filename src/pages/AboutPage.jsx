@@ -79,7 +79,7 @@ function AboutPage() {
               'An OTP-based check-in system ensures only the confirmed booking holder can access a space — no strangers, no disputes.',
               'Every transaction is logged end-to-end: bookings, payments, arrivals, and overstays are all tracked and auditable.',
               'Built-in turn-by-turn navigation routes drivers precisely to their booked spot — no circling, no confusion.',
-              'Every listing is categorized as Regular Parking or Parking + EV Charging, with transparent per-kWh charging rates for EV drivers.',
+              'Every listing is categorized as Regular Parking or Parking + EV Charging, with transparent per-hour parking and charging rates for EV drivers — from 15A sockets up to 22 kW AC chargers.',
             ].map((point, i) => (
               <li key={i} className="flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -99,9 +99,9 @@ function AboutPage() {
             EzPark is a full-featured web application built with React, Vite, and Tailwind CSS.
             It features an interactive Leaflet map for real-time slot discovery, a role-based system
             for both drivers and owners, OTP-secured check-ins, a live booking dashboard, turn-by-turn
-            navigation, payment breakdowns, overstay detection, an in-app rating system, and two
-            distinct parking categories — Regular Parking and Parking + EV Charging with per-kWh
-            pricing.
+            navigation, itemized payment breakdowns, overstay detection, an in-app rating system, and two
+            distinct parking categories — Regular Parking and Parking + EV Charging with per-hour
+            parking + charging pricing.
           </p>
           <p className="text-gray-600 text-lg leading-relaxed">
             The platform is designed to scale — starting as a peer-to-peer prototype, with the

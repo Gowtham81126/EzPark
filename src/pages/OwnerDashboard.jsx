@@ -7,7 +7,7 @@ import InvoiceScreen from '../components/InvoiceScreen'
 import { getOverstayData, formatOverstayTime } from '../utils/overstayCalculator'
 import { userDatabase } from '../utils/userDatabase'
 import ParkingCategoryBadge from '../components/ParkingCategoryBadge'
-import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, getParkingCategory, getParkingCategoryMeta } from '../utils/parkingCategories'
+import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, getParkingCategory, getParkingCategoryMeta, resolveEffectiveHourlyRate } from '../utils/parkingCategories'
 
 function OwnerDashboard() {
   const currentUser = useStore((s) => s.currentUser)
@@ -88,6 +88,11 @@ function OwnerDashboard() {
 
   const getSlotCategory = (slotId) => {
     return getParkingCategory(parkingSlots.find((s) => s.id === slotId))
+  }
+
+  const getSlotHourlyRate = (slotId) => {
+    const slot = parkingSlots.find((s) => s.id === slotId)
+    return slot ? resolveEffectiveHourlyRate(slot) : 30
   }
 
   // Format parking time as HH:MM:SS
@@ -456,7 +461,7 @@ function OwnerDashboard() {
             </h3>
             <div className="grid grid-cols-1 gap-4">
               {overstayingBookings.map((b) => {
-                const overstayInfo = getOverstayData(b, currentTime)
+                const overstayInfo = getOverstayData(b, currentTime, getSlotHourlyRate(b.slotId))
                 const driver = driverDetails[b.driverId]
                 
                 return (
@@ -522,7 +527,7 @@ function OwnerDashboard() {
                             <div className="flex justify-between items-center">
                               <div>
                                 <p className="text-xs text-red-700 font-medium">Extra Charges</p>
-                                <p className="text-xs text-red-600">(₹0.50/min after grace)</p>
+                                <p className="text-xs text-red-600">(₹{(overstayInfo.rates?.overtime_rate_per_min ?? 0).toFixed(2)}/min after grace)</p>
                               </div>
                               <p className="text-xl font-bold text-red-800">₹{overstayInfo.extraCharges.toFixed(2)}</p>
                             </div>

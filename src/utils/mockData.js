@@ -116,6 +116,29 @@ export const mockParkingSlots = [
       lng: 80.2186
     }
   },
+  {
+    id: 'slot-6',
+    name: 'Adyar EV Charging Parking',
+    address: '20 Feet Road, Adyar, Chennai',
+    price: 30.0,
+    distance: 4.2,
+    isAvailable: true,
+    ownerRating: 0.0,
+    ownerId: 'u1',
+    type: 'covered',
+    parkingCategory: 'ev_charging',
+    evCharging: { chargerType: 'wallbox_3_3kw', kW: 3.3, hourlyRate: 30 },
+    totalSlots: 4,
+    availableSlots: 3,
+    availability: {
+      type: '24/7',
+      label: '24/7'
+    },
+    coordinates: {
+      lat: 13.0067,
+      lng: 80.2574
+    }
+  },
 ]
 
 export const mockNotifications = [

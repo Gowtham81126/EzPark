@@ -5,7 +5,7 @@ import { updateSlotAvailability } from '../utils/slotAvailabilityManager'
 import { calculatePaymentBreakdown, formatPaymentAmount } from '../utils/paymentCalculator'
 import { calculateOvertimeRates } from '../utils/overstayCalculator'
 import { userDatabase } from '../utils/userDatabase'
-import { PARKING_CATEGORIES, getParkingCategory } from '../utils/parkingCategories'
+import { PARKING_CATEGORIES, getParkingCategory, resolveEffectiveHourlyRate } from '../utils/parkingCategories'
 
 const useStore = create((set, get) => ({
   currentUser: null,
@@ -1011,9 +1011,9 @@ const useStore = create((set, get) => ({
         const overstayMilliseconds = now - gracePeriodEnd
         const overstayMinutes = Math.ceil(overstayMilliseconds / (60 * 1000))
         
-        // Get the slot to determine hourly price for dynamic overtime rate
+        // Get the slot to determine the effective hourly rate for dynamic overtime rate
         const slot = parkingSlots.find((s) => s.id === booking.slotId)
-        const hourlyPrice = slot ? slot.price : 30 // Default to ₹30/hr
+        const hourlyPrice = slot ? resolveEffectiveHourlyRate(slot) : 30 // Default to ₹30/hr
         const rates = calculateOvertimeRates(hourlyPrice)
         const newCharges = overstayMinutes * rates.overtime_rate_per_min
 
@@ -1332,13 +1332,14 @@ const useStore = create((set, get) => ({
     return { success: true }
   },
 
-  createParkingSlot: async ({ locationName, parkingCategory = PARKING_CATEGORIES.REGULAR, evCharging = null, price, totalSlots, availability, ownerId, coordinates }) => {
+  createParkingSlot: async ({ locationName, parkingCategory = PARKING_CATEGORIES.REGULAR, evCharging = null, price, photos = [], totalSlots, availability, ownerId, coordinates }) => {
     const { parkingSlots, addSystemLog } = get()
 
     const slotData = {
       name: locationName,
       address: locationName,
       price,
+      photos,
       distance: 0,
       isAvailable: true,
       ownerRating: 0.0,

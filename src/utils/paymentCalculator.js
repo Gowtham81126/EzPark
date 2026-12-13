@@ -1,6 +1,7 @@
 // ── Payment Calculation Utility ─────────────────────────────────────
 
 import { calculateOvertimeRates } from './overstayCalculator.js'
+import { resolveEffectiveHourlyRate, isEvChargingSlot } from './parkingCategories.js'
 
 const GRACE_PERIOD_MINUTES = 5
 const ARRIVAL_GRACE_MINUTES = 10 // 10 minutes grace for arrival
@@ -26,7 +27,13 @@ export function calculatePaymentBreakdown(booking, slot) {
     }
   }
 
-  const pricePerMinute = slot ? slot.price / 60 : 0.0833 // Default to ₹5/hour if slot not found
+  // Effective hourly rate: parking price + EV charging rate for EV slots,
+  // otherwise the base parking price.
+  const isEv = slot ? isEvChargingSlot(slot) : false
+  const parkingHourlyRate = slot ? (slot.price || 0) : 0
+  const evHourlyRate = isEv ? (slot.evCharging?.hourlyRate || 0) : 0
+  const effectiveHourlyRate = slot ? resolveEffectiveHourlyRate(slot) : 30 // Default to ₹30/hr
+  const pricePerMinute = effectiveHourlyRate / 60
   
   // Calculate actual duration used
   const actualEndTime = booking.endTime || new Date().toISOString()
@@ -47,9 +54,8 @@ export function calculatePaymentBreakdown(booking, slot) {
   
   if (actualEnd > gracePeriodEnd) {
     extraMinutes = Math.ceil((actualEnd - gracePeriodEnd) / (60 * 1000))
-    // Use dynamic overtime rate based on slot's hourly price
-    const hourlyPrice = slot ? slot.price : 30 // Default to ₹30/hr
-    const rates = calculateOvertimeRates(hourlyPrice)
+    // Use dynamic overtime rate based on the effective hourly rate
+    const rates = calculateOvertimeRates(effectiveHourlyRate)
     extraCharge = extraMinutes * rates.overtime_rate_per_min
   }
   
@@ -86,8 +92,7 @@ export function calculatePaymentBreakdown(booking, slot) {
     if (driverArrivedOnTime && ownerDelayedEntry && extraCharge > 0) {
       // Calculate how much of the overstay was caused by owner's delay
       const delayMinutes = Math.min(entryDelayMinutes, extraMinutes)
-      const hourlyPrice = slot ? slot.price : 30 // Default to ₹30/hr
-      const rates = calculateOvertimeRates(hourlyPrice)
+      const rates = calculateOvertimeRates(effectiveHourlyRate)
       const adjustment = delayMinutes * rates.overtime_rate_per_min
       
       // Cap adjustment at the extra charge amount
@@ -98,23 +103,43 @@ export function calculatePaymentBreakdown(booking, slot) {
   
   const total = baseCharge + extraCharge - adjustmentAmount
   
-  const breakdown = [
-    {
+  // Split base charge into Parking + EV Charging line items for EV slots
+  const parkingCharge = actualDurationMinutes * (parkingHourlyRate / 60)
+  const evCharge = isEv ? actualDurationMinutes * (evHourlyRate / 60) : 0
+
+  const breakdown = []
+  if (isEv && evHourlyRate > 0) {
+    breakdown.push(
+      {
+        label: 'Parking',
+        amount: parkingCharge,
+        description: `${actualDurationMinutes} min × ₹${(parkingHourlyRate / 60).toFixed(2)}/min (₹${parkingHourlyRate}/hr)`
+      },
+      {
+        label: 'EV Charging',
+        amount: evCharge,
+        description: `${actualDurationMinutes} min × ₹${(evHourlyRate / 60).toFixed(2)}/min (₹${evHourlyRate}/hr)`
+      }
+    )
+  } else {
+    breakdown.push({
       label: 'Base Charge',
       amount: baseCharge,
-      description: `${actualDurationMinutes} minutes × ₹${pricePerMinute.toFixed(2)}/min`
-    },
+      description: `${actualDurationMinutes} min × ₹${(effectiveHourlyRate / 60).toFixed(2)}/min (₹${effectiveHourlyRate}/hr)`
+    })
+  }
+  breakdown.push(
     {
       label: 'Extra Time Charge',
       amount: extraCharge,
-      description: extraMinutes > 0 ? `${extraMinutes} minutes × ₹${(slot ? calculateOvertimeRates(slot.price).overtime_rate_per_min : calculateOvertimeRates(30).overtime_rate_per_min).toFixed(2)}/min (after grace)` : 'No extra time'
+      description: extraMinutes > 0 ? `${extraMinutes} min × ₹${calculateOvertimeRates(effectiveHourlyRate).overtime_rate_per_min.toFixed(2)}/min (after grace)` : 'No extra time'
     },
     {
       label: 'Adjustments',
       amount: -adjustmentAmount,
       description: adjustmentReason || 'No adjustments'
     }
-  ]
+  )
   
   return {
     base: baseCharge,

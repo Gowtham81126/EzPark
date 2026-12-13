@@ -5,7 +5,7 @@ import { getSlotAvailabilityText, isSlotAvailableForBooking } from '../utils/slo
 import { isParkingOpen, getRemainingOpenTime, formatCountdown } from '../utils/timeAvailability'
 import { getNextSlotAvailability, formatNextSlotAvailability } from '../utils/nextSlotAvailability'
 import ParkingCategoryBadge from './ParkingCategoryBadge'
-import { getParkingCategory, getParkingCategoryMeta, getEvChargingLabel } from '../utils/parkingCategories'
+import { getParkingCategory, getParkingCategoryMeta, getEvChargingLabel, getEvChargerTypeLabel } from '../utils/parkingCategories'
 
 function SlotCard({ slot, view, onBook, calculatedDistance }) {
   const { bookings, toggleSlotAvailability, removeEntireLocation } = useStore()
@@ -17,6 +17,7 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
   const isOpen = isParkingOpen(slot)
   const categoryMeta = getParkingCategoryMeta(getParkingCategory(slot))
   const evChargingLabel = getEvChargingLabel(slot)
+  const evChargerTypeLabel = getEvChargerTypeLabel(slot)
 
   // Update countdown every minute
   useEffect(() => {
@@ -96,7 +97,14 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
         </div>
 
         {evChargingLabel && (
-          <p className="text-xs text-emerald-600 font-medium mb-3">🔌 EV charging: {evChargingLabel}</p>
+          <div className="mb-3">
+            {evChargerTypeLabel && (
+              <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium mr-2">
+                🔌 {evChargerTypeLabel}
+              </span>
+            )}
+            <span className="text-xs text-emerald-600 font-medium">⚡ {evChargingLabel}</span>
+          </div>
         )}
 
         {/* Countdown when closed due to time (not owner-closed) */}
@@ -202,7 +210,14 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
       </div>
 
       {evChargingLabel && (
-        <p className="text-xs text-emerald-600 font-medium mb-3">🔌 EV charging: {evChargingLabel}</p>
+        <div className="mb-3">
+          {evChargerTypeLabel && (
+            <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium mr-2">
+              🔌 {evChargerTypeLabel}
+            </span>
+          )}
+          <span className="text-xs text-emerald-600 font-medium">⚡ {evChargingLabel}</span>
+        </div>
       )}
 
       {/* Countdown when closed due to time (not owner-closed) */}

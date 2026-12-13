@@ -3,10 +3,16 @@ import { useState, useEffect } from 'react'
 import PaymentBreakdown from './PaymentBreakdown'
 import ParkingCategoryBadge from './ParkingCategoryBadge'
 import { userDatabase } from '../utils/userDatabase'
+import { useStore } from '../store/useStore'
+import { getEvChargingLabel, getEvChargerTypeLabel } from '../utils/parkingCategories'
 
 function InvoiceScreen({ booking, breakdown, onClose, onContinue, userType }) {
   const navigate = useNavigate()
   const [otherUser, setOtherUser] = useState(null)
+  const parkingSlots = useStore((s) => s.parkingSlots)
+  const slot = booking ? parkingSlots.find((s) => s.id === booking.slotId) : null
+  const evChargingLabel = slot ? getEvChargingLabel(slot) : null
+  const evChargerTypeLabel = slot ? getEvChargerTypeLabel(slot) : null
 
   useEffect(() => {
     const fetchOtherUser = async () => {
@@ -99,6 +105,19 @@ function InvoiceScreen({ booking, breakdown, onClose, onContinue, userType }) {
               <p className="text-gray-500">Category</p>
               <ParkingCategoryBadge category={booking.parkingCategory} className="mt-1" />
             </div>
+            {evChargingLabel && (
+              <div>
+                <p className="text-gray-500">EV Charging</p>
+                <div className="mt-1 space-y-1">
+                  {evChargerTypeLabel && (
+                    <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium">
+                      🔌 {evChargerTypeLabel}
+                    </span>
+                  )}
+                  <p className="font-medium text-emerald-700 text-xs">{evChargingLabel}</p>
+                </div>
+              </div>
+            )}
             <div>
               <p className="text-gray-500">Slot ID</p>
               <p className="font-medium text-gray-800">{booking.slotId}</p>

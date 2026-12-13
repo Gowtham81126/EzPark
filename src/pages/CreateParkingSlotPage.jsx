@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS } from '../utils/parkingCategories'
+import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, CHARGER_TYPES, SUGGESTED_PARKING_RATE, getChargerTypeMeta } from '../utils/parkingCategories'
 
 // Fix for default marker icon in Leaflet with React
 delete L.Icon.Default.prototype._getIconUrl
@@ -22,7 +22,8 @@ function CreateParkingSlotPage() {
   const [locationName, setLocationName] = useState('')
   const [parkingCategory, setParkingCategory] = useState(PARKING_CATEGORIES.REGULAR)
   const [price, setPrice] = useState('')
-  const [evChargingPrice, setEvChargingPrice] = useState('')
+  const [evChargerType, setEvChargerType] = useState('')
+  const [evHourlyRate, setEvHourlyRate] = useState('')
   const [slots, setSlots] = useState('')
   const [availability, setAvailability] = useState('24/7')
   const [showCustomTimePicker, setShowCustomTimePicker] = useState(false)
@@ -31,6 +32,10 @@ function CreateParkingSlotPage() {
     to: { hour: 6, minute: 0, period: 'PM' }
   })
   const [errors, setErrors] = useState({})
+  const [step, setStep] = useState(1)
+  const [photos, setPhotos] = useState([])
+  const MAX_PHOTOS = 7
+  const MIN_PHOTOS = 3
   
   // Map state
   const [markerPosition, setMarkerPosition] = useState(null)
@@ -181,6 +186,80 @@ function CreateParkingSlotPage() {
     }
   }
 
+  // Compress an image file to a JPEG data URL (max 1280px) for localStorage storage
+  const fileToDataUrl = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const MAX_DIM = 1280
+        const scale = Math.min(1, MAX_DIM / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', 0.8))
+      }
+      img.onerror = reject
+      img.src = reader.result
+    }
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+
+  const handlePhotoSelect = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    const remaining = MAX_PHOTOS - photos.length
+    const accepted = files.filter((f) => f.type.startsWith('image/')).slice(0, remaining)
+    const urls = await Promise.all(accepted.map(fileToDataUrl))
+    setPhotos((prev) => [...prev, ...urls].slice(0, MAX_PHOTOS))
+    setErrors((prev) => ({ ...prev, photos: '' }))
+  }
+
+  const removePhoto = (index) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  // Per-step validation before moving to the next step
+  const validateStep = (stepNum) => {
+    const newErrors = {}
+    const isEv = parkingCategory === PARKING_CATEGORIES.EV_CHARGING
+    if (stepNum === 1) {
+      if (!locationName.trim()) {
+        newErrors.locationName = 'Location name is required'
+      }
+    } else if (stepNum === 2) {
+      if (!price || parseFloat(price) <= 0) {
+        newErrors.price = 'Price must be greater than 0'
+      }
+      if (isEv) {
+        if (!evChargerType) {
+          newErrors.evChargerType = 'Please select a charger / socket type'
+        }
+        if (!evHourlyRate || parseFloat(evHourlyRate) <= 0) {
+          newErrors.evHourlyRate = 'EV charging rate must be greater than 0'
+        }
+      }
+    }
+    return newErrors
+  }
+
+  const handleNext = () => {
+    const stepErrors = validateStep(step)
+    if (Object.keys(stepErrors).length > 0) {
+      setErrors(stepErrors)
+      return
+    }
+    setErrors({})
+    setStep((s) => Math.min(3, s + 1))
+  }
+
+  const handleBack = () => {
+    setErrors({})
+    setStep((s) => Math.max(1, s - 1))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     const newErrors = {}
@@ -188,14 +267,23 @@ function CreateParkingSlotPage() {
     if (!locationName.trim()) {
       newErrors.locationName = 'Location name is required'
     }
+    const isEv = parkingCategory === PARKING_CATEGORIES.EV_CHARGING
     if (!price || parseFloat(price) <= 0) {
       newErrors.price = 'Price must be greater than 0'
     }
     if (!slots || parseInt(slots) <= 0) {
       newErrors.slots = 'Number of slots must be greater than 0'
     }
-    if (parkingCategory === PARKING_CATEGORIES.EV_CHARGING && (!evChargingPrice || parseFloat(evChargingPrice) <= 0)) {
-      newErrors.evChargingPrice = 'EV charging price must be greater than 0'
+    if (isEv) {
+      if (!evChargerType) {
+        newErrors.evChargerType = 'Please select a charger / socket type'
+      }
+      if (!evHourlyRate || parseFloat(evHourlyRate) <= 0) {
+        newErrors.evHourlyRate = 'EV charging rate must be greater than 0'
+      }
+    }
+    if (photos.length < MIN_PHOTOS) {
+      newErrors.photos = `At least ${MIN_PHOTOS} photos are required (${photos.length}/${MIN_PHOTOS} added)`
     }
 
     // Validate custom time range
@@ -247,13 +335,17 @@ function CreateParkingSlotPage() {
       }
     }
 
+    const chargerMeta = isEv ? getChargerTypeMeta(evChargerType) : null
+    const evRate = isEv ? parseFloat(evHourlyRate) : null
+
     const result = await createParkingSlot({
       locationName: locationName.trim(),
       parkingCategory,
-      evCharging: parkingCategory === PARKING_CATEGORIES.EV_CHARGING
-        ? { pricePerKwh: parseFloat(evChargingPrice) }
+      evCharging: isEv
+        ? { chargerType: evChargerType, kW: chargerMeta?.kW ?? null, hourlyRate: evRate }
         : null,
       price: parseFloat(price),
+      photos,
       totalSlots: parseInt(slots),
       availability: availabilityData,
       ownerId: currentUser?.id,
@@ -278,9 +370,26 @@ function CreateParkingSlotPage() {
             <p className="text-sm text-gray-500">
               Fill in the information below to start earning from your parking space.
             </p>
+            {/* Step indicator */}
+            <div className="mt-4 flex items-center justify-center gap-2">
+              {[1, 2, 3].map((s) => (
+                <div key={s} className="flex items-center gap-2">
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                    step === s ? 'bg-blue-600 text-white' : step > s ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'
+                  }`}>
+                    {step > s ? '✓' : s}
+                  </div>
+                  {s < 3 && <div className={`w-8 h-0.5 ${step > s ? 'bg-green-500' : 'bg-gray-200'}`} />}
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-gray-400">
+              {step === 1 ? 'Step 1: Category & Location' : step === 2 ? 'Step 2: Pricing' : 'Step 3: Slots & Availability'}
+            </p>
           </div>
 
-          {/* Parking Category */}
+          {/* Parking Category — Step 1 */}
+          {step === 1 && (
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Parking Category <span className="text-red-500">*</span>
@@ -302,8 +411,12 @@ function CreateParkingSlotPage() {
               ))}
             </div>
           </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Location Name + Map — Step 1 */}
+            {step === 1 && (
+            <>
             {/* Location Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -381,7 +494,12 @@ function CreateParkingSlotPage() {
                 Click on the map to place a pin, or use "Locate Me" to detect your current location.
               </p>
             </div>
+            </>
+            )}
 
+            {/* Price per Hour + EV Charging — Step 2 */}
+            {step === 2 && (
+            <>
             {/* Price per Hour */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -404,42 +522,95 @@ function CreateParkingSlotPage() {
                   }`}
                 />
               </div>
+              {!errors.price && (
+                <p className="mt-1 text-xs text-blue-600">
+                  Suggested: <span className="font-semibold">₹{SUGGESTED_PARKING_RATE}/hr</span>
+                </p>
+              )}
               {errors.price && <p className="mt-1 text-xs text-red-600">{errors.price}</p>}
             </div>
 
-            {/* EV Charging Cost - only for EV Charging category */}
+            {/* EV Charging — charger type + EV charging rate (only for EV category) */}
             {parkingCategory === PARKING_CATEGORIES.EV_CHARGING && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  EV Charging Price <span className="text-red-500">*</span>
-                </label>
-                <p className="text-xs text-gray-500 mb-3">
-                  Charged per unit of electricity (kWh), like a home EV charger.
-                </p>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₹</span>
-                  <input
-                    type="number"
-                    value={evChargingPrice}
-                    onChange={(e) => {
-                      setEvChargingPrice(e.target.value)
-                      setErrors((prev) => ({ ...prev, evChargingPrice: '' }))
-                    }}
-                    placeholder="e.g. 18"
-                    step="0.01"
-                    min="0"
-                    className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm ${
-                      errors.evChargingPrice ? 'border-red-300' : 'border-gray-300'
-                    }`}
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">/kWh</span>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Charger / Socket Type <span className="text-red-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CHARGER_TYPES.map((c) => {
+                      const selected = evChargerType === c.value
+                      return (
+                        <button
+                          key={c.value}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setEvChargerType(c.value)
+                            setErrors((prev) => ({ ...prev, evChargerType: '' }))
+                          }}
+                          className={`rounded-lg border-2 px-3 py-2.5 text-left transition-all ${
+                            selected
+                              ? 'border-emerald-500 bg-emerald-100 text-emerald-800'
+                              : 'border-gray-200 bg-white text-gray-600 hover:border-emerald-300'
+                          }`}
+                        >
+                          <span className="block text-sm font-semibold">{c.label}</span>
+                          <span className="mt-0.5 block text-xs opacity-80">{c.kW} kW</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {errors.evChargerType && (
+                    <p className="mt-1 text-xs text-red-600">{errors.evChargerType}</p>
+                  )}
                 </div>
-                {errors.evChargingPrice && (
-                  <p className="mt-1 text-xs text-red-600">{errors.evChargingPrice}</p>
-                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    EV Charging Rate (₹/hr) <span className="text-red-500">*</span>
+                  </label>
+                  <p className="text-xs text-gray-500 mb-2">
+                    Charged per hour for EV charging, on top of the parking price above.
+                  </p>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₹</span>
+                    <input
+                      type="number"
+                      value={evHourlyRate}
+                      onChange={(e) => {
+                        setEvHourlyRate(e.target.value)
+                        setErrors((prev) => ({ ...prev, evHourlyRate: '' }))
+                      }}
+                      placeholder="e.g. 85"
+                      step="1"
+                      min="0"
+                      className={`w-full pl-10 pr-16 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm ${
+                        errors.evHourlyRate ? 'border-red-300' : 'border-gray-300'
+                      }`}
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">/hr</span>
+                  </div>
+                  {(() => {
+                    const meta = getChargerTypeMeta(evChargerType)
+                    return meta ? (
+                      <p className="mt-1 text-xs text-emerald-700">
+                        Suggested for {meta.kW} kW: <span className="font-semibold">₹{meta.suggestedRate}/hr</span>
+                      </p>
+                    ) : null
+                  })()}
+                  {errors.evHourlyRate && (
+                    <p className="mt-1 text-xs text-red-600">{errors.evHourlyRate}</p>
+                  )}
+                </div>
               </div>
             )}
+            </>
+            )}
 
+            {/* Number of Slots + Availability — Step 3 */}
+            {step === 3 && (
+            <>
             {/* Number of Slots */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -717,6 +888,61 @@ function CreateParkingSlotPage() {
               </div>
             </div>
 
+            {/* Parking Space Photos — Step 3 */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Parking Space Photos <span className="text-red-500">*</span>
+              </label>
+              <p className="text-xs text-gray-500 mb-3">
+                Add photos of the parking space{parkingCategory === PARKING_CATEGORIES.EV_CHARGING ? ', charging area, and building' : ' and surrounding area'} — minimum {MIN_PHOTOS}, up to {MAX_PHOTOS}.
+              </p>
+              <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
+                <p className="text-xs font-semibold text-blue-700 mb-1">Suggested photos:</p>
+                <ol className="text-xs text-blue-600 list-decimal list-inside space-y-0.5">
+                  <li>Parking environment</li>
+                  <li>Entrance gate of the parking</li>
+                  <li>Side view of the parking space or another angle of the parking area</li>
+                </ol>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 mb-3">
+                {photos.map((src, i) => (
+                  <div key={i} className="relative group aspect-square rounded-lg overflow-hidden border border-gray-200">
+                    <img src={src} alt={`Parking photo ${i + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(i)}
+                      className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      aria-label="Remove photo"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+
+                {photos.length < MAX_PHOTOS && (
+                  <label className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 cursor-pointer transition-all">
+                    <span className="text-2xl mb-1">+</span>
+                    <span className="text-xs font-medium">Add Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handlePhotoSelect}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <p className={`text-xs ${photos.length < MIN_PHOTOS ? 'text-red-600' : 'text-green-600'}`}>
+                {photos.length}/{MAX_PHOTOS} photos added — minimum {MIN_PHOTOS} required
+              </p>
+              {errors.photos && <p className="mt-1 text-xs text-red-600">{errors.photos}</p>}
+            </div>
+            </>
+            )}
+
             {/* Submit Error */}
             {errors.submit && (
               <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
@@ -724,13 +950,34 @@ function CreateParkingSlotPage() {
               </div>
             )}
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              className="w-full py-4 bg-blue-600 text-white rounded-xl font-semibold text-lg shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all"
-            >
-              📍 List Space Now
-            </button>
+            {/* Step Navigation */}
+            <div className="flex gap-3 pt-2">
+              {step > 1 && (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="px-6 py-4 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all"
+                >
+                  ← Back
+                </button>
+              )}
+              {step < 3 ? (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="flex-1 py-4 bg-blue-600 text-white rounded-xl font-semibold text-lg shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all"
+                >
+                  Next →
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  className="flex-1 py-4 bg-blue-600 text-white rounded-xl font-semibold text-lg shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all"
+                >
+                  📍 List Space Now
+                </button>
+              )}
+            </div>
           </form>
         </div>
       </div>

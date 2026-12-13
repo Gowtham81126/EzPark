@@ -2,13 +2,15 @@ import { useState, useEffect } from 'react'
 import { getMaxBookingDuration } from '../utils/timeAvailability'
 import { userDatabase } from '../utils/userDatabase'
 import ParkingCategoryBadge from './ParkingCategoryBadge'
-import { getEvChargingLabel } from '../utils/parkingCategories'
+import SlotPhotoGallery from './SlotPhotoGallery'
+import { getEvChargingLabel, getEvChargerTypeLabel, resolveEffectiveHourlyRate } from '../utils/parkingCategories'
 
 function BookingPanel({ slot, onConfirm, onCancel }) {
   const [selectedDuration, setSelectedDuration] = useState(1) // Default 1 hour
   const [customDuration, setCustomDuration] = useState({ days: 0, hours: 0, minutes: 15 }) // Default 15 minutes
   const [isCustom, setIsCustom] = useState(false)
   const [ownerName, setOwnerName] = useState(null)
+  const [showPhotos, setShowPhotos] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -27,8 +29,12 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
   const is24x7 = slot?.availability?.type === '24/7'
 
   const maxDuration = is24x7 ? Infinity : getMaxBookingDuration(slot)
-  const pricePerHour = slot.price
+  // Effective hourly rate: parking + EV charging for EV slots, else base price
+  const pricePerHour = slot ? resolveEffectiveHourlyRate(slot) : 0
+  const parkingRate = slot?.price || 0
   const evChargingLabel = getEvChargingLabel(slot)
+  const evRate = evChargingLabel ? (slot?.evCharging?.hourlyRate || 0) : 0
+  const evChargerTypeLabel = getEvChargerTypeLabel(slot)
 
   // Duration options in hours
   const durationOptions = [1, 2, 3, 5, 8]
@@ -94,12 +100,27 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
             <p className="text-sm text-blue-600 mt-1">Owner: {ownerName}</p>
           )}
           {evChargingLabel && (
-            <p className="text-sm text-blue-600 mt-1">⚡ EV charging: {evChargingLabel}</p>
+            <div className="mt-1">
+              {evChargerTypeLabel && (
+                <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium mr-2">
+                  🔌 {evChargerTypeLabel}
+                </span>
+              )}
+              <span className="text-sm text-emerald-600">⚡ {evChargingLabel}</span>
+            </div>
           )}
           <ParkingCategoryBadge slot={slot} className="mt-2" />
           <p className="text-sm text-blue-600 mt-2">
             Available: {slot.availableSlots} / {slot.totalSlots} slots
           </p>
+          {(slot.photos || []).length > 0 && (
+            <button
+              onClick={() => setShowPhotos(true)}
+              className="mt-2 text-sm text-blue-600 font-medium hover:text-blue-800 hover:underline"
+            >
+              📷 See photos of the place ({slot.photos.length})
+            </button>
+          )}
         </div>
 
         {/* Availability Info */}
@@ -224,7 +245,9 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
             </span>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            ₹{pricePerHour}/hr × {isCustom ? (totalDurationMinutes / 60).toFixed(1) : selectedDuration}h
+            {evChargingLabel
+              ? `₹${parkingRate} parking + ₹${evRate} EV × ${isCustom ? (totalDurationMinutes / 60).toFixed(1) : selectedDuration}h`
+              : `₹${pricePerHour}/hr × ${isCustom ? (totalDurationMinutes / 60).toFixed(1) : selectedDuration}h`}
           </p>
         </div>
 
@@ -249,6 +272,10 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
           </button>
         </div>
       </div>
+
+      {showPhotos && (
+        <SlotPhotoGallery photos={slot.photos} title={slot.name} onClose={() => setShowPhotos(false)} />
+      )}
     </div>
   )
 }

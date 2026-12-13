@@ -26,6 +26,45 @@ export const PARKING_CATEGORY_OPTIONS = [
   },
 ]
 
+// Suggested hourly rate for regular (non-EV) parking
+export const SUGGESTED_PARKING_RATE = 30
+
+// ── EV Charger / Socket Types (Tier 1 hourly pricing) ─────────────────
+export const CHARGER_TYPES = [
+  {
+    value: '15a_16a_socket',
+    label: '15A / 16A 3-Pin Socket',
+    kW: 3.3,
+    suggestedRate: 30,
+    description: 'Up to 3.3 kW',
+  },
+  {
+    value: 'wallbox_3_3kw',
+    label: '3.3 kW Wall Box',
+    kW: 3.3,
+    suggestedRate: 30,
+    description: '3-Pin or Industrial Socket',
+  },
+  {
+    value: 'ac_7_4kw',
+    label: '7.4 kW Single-Phase AC',
+    kW: 7.4,
+    suggestedRate: 70,
+    description: 'Type 2 Gun',
+  },
+  {
+    value: 'ac_11_22kw',
+    label: '11 kW – 22 kW Three-Phase AC',
+    kW: 22,
+    suggestedRate: 150,
+    description: 'Type 2 Gun',
+  },
+]
+
+export const getChargerTypeMeta = (chargerType) => {
+  return CHARGER_TYPES.find((c) => c.value === chargerType) || null
+}
+
 export const getParkingCategory = (slot) => {
   return slot?.parkingCategory === PARKING_CATEGORIES.EV_CHARGING
     ? PARKING_CATEGORIES.EV_CHARGING
@@ -36,8 +75,33 @@ export const getParkingCategoryMeta = (category) => {
   return PARKING_CATEGORY_OPTIONS.find((option) => option.value === category) || PARKING_CATEGORY_OPTIONS[0]
 }
 
+export const isEvChargingSlot = (slot) => {
+  return getParkingCategory(slot) === PARKING_CATEGORIES.EV_CHARGING
+}
+
+// Effective hourly rate = parking price + EV charging rate (EV slots only).
+// This is the single source of truth for billing.
+export const resolveEffectiveHourlyRate = (slot) => {
+  if (!slot) return 0
+  const base = slot?.price || 0
+  if (isEvChargingSlot(slot)) {
+    const evRate = slot?.evCharging?.hourlyRate
+    if (evRate && evRate > 0) return base + evRate
+  }
+  return base
+}
+
+// Human label for the socket/charger type, e.g. "7.4 kW Single-Phase AC"
+export const getEvChargerTypeLabel = (slot) => {
+  const chargerType = slot?.evCharging?.chargerType
+  if (!chargerType) return null
+  const meta = getChargerTypeMeta(chargerType)
+  return meta ? meta.label : chargerType
+}
+
+// EV charging rate label, e.g. "₹X/hr charging"
 export const getEvChargingLabel = (slot) => {
-  const pricePerKwh = slot?.evCharging?.pricePerKwh
-  if (!pricePerKwh || pricePerKwh <= 0) return null
-  return `₹${pricePerKwh}/kWh`
+  const rate = slot?.evCharging?.hourlyRate
+  if (!rate || rate <= 0) return null
+  return `₹${rate}/hr charging`
 }

@@ -8,12 +8,12 @@ import BookingPanel from '../components/BookingPanel'
 import RouteMap from '../components/RouteMap'
 import CancelConfirmationModal from '../components/CancelConfirmationModal'
 import ErrorBoundary from '../components/ErrorBoundary'
-import { formatOverstayTime } from '../utils/overstayCalculator'
+import { formatOverstayTime, getOverstayData as calculateOverstayDataShared } from '../utils/overstayCalculator'
 import { isParkingOpen } from '../utils/timeAvailability'
 import { calculateRouteDistance, formatRouteDistance } from '../utils/distanceCalculator'
 import { userDatabase } from '../utils/userDatabase'
 import ParkingCategoryBadge from '../components/ParkingCategoryBadge'
-import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, getParkingCategory, getParkingCategoryMeta } from '../utils/parkingCategories'
+import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, getParkingCategory, getParkingCategoryMeta, resolveEffectiveHourlyRate } from '../utils/parkingCategories'
 
 const STATUS_BADGE = {
   [BookingStatus.CONFIRMED]: 'bg-green-100 text-green-700 border-green-300',
@@ -331,7 +331,9 @@ function DriverDashboard() {
 
   const getOverstayData = () => {
     if (!currentSessionBooking) return { overstayMs: 0, extraCharges: 0, isInGrace: false, graceRemaining: 0 }
-    return calculateOverstayData(currentSessionBooking, currentTime)
+    const slot = parkingSlots.find((s) => s.id === currentSessionBooking.slotId)
+    const hourlyRate = slot ? resolveEffectiveHourlyRate(slot) : 30
+    return calculateOverstayDataShared(currentSessionBooking, currentTime, hourlyRate)
   }
 
   const getProgressPercent = () => {
@@ -339,37 +341,6 @@ function DriverDashboard() {
     const totalDuration = new Date(currentSessionBooking.plannedEndTime).getTime() - new Date(currentSessionBooking.startTime).getTime()
     const elapsed = parkingTimer
     return Math.min(100, Math.max(0, (elapsed / totalDuration) * 100))
-  }
-
-  // Helper function to calculate overstay data
-  function calculateOverstayData(booking, now) {
-    if (booking.status !== 'OVERSTAYING') {
-      return { overstayMs: 0, extraCharges: 0, isInGrace: false, graceRemaining: 0 }
-    }
-
-    const graceStartTime = booking.graceStartTime ? new Date(booking.graceStartTime).getTime() :
-                           (booking.plannedEndTime ? new Date(booking.plannedEndTime).getTime() : now)
-    const gracePeriodEnd = graceStartTime + (5 * 60 * 1000)
-
-    if (now <= gracePeriodEnd) {
-      return {
-        overstayMs: 0,
-        extraCharges: 0,
-        isInGrace: true,
-        graceRemaining: gracePeriodEnd - now
-      }
-    }
-
-    const overstayMs = now - gracePeriodEnd
-    const overstayMinutes = Math.ceil(overstayMs / (60 * 1000))
-    const extraCharges = overstayMinutes * 0.50
-
-    return {
-      overstayMs,
-      extraCharges,
-      isInGrace: false,
-      graceRemaining: 0
-    }
   }
 
   const handleOpenCancelModal = (bookingId) => {
