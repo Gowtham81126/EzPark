@@ -4,7 +4,7 @@
 
 Drivers can discover nearby parking spaces, including EV charging-enabled spots, make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
 
-With real-time availability, GPS tracking, transparent pricing, automated billing, and a seamless booking lifecycle, EzPark makes parking smarter, simpler, and more accessible.
+With real-time availability, GPS tracking, transparent pricing, automated billing, vehicle insurance benefits, and a seamless booking lifecycle, EzPark makes parking smarter, safer, and more accessible.
 
 ---
 
@@ -20,6 +20,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 - **Transparent Pricing** – View detailed payment breakdowns, including base charges, grace periods, overtime fees, and fairness adjustments.
 - **EV Charging Awareness** – View per-kWh charging rates on EV-enabled parking listings before booking.
 - **Real-Time GPS Tracking** – Share live location with parking owners throughout an active booking.
+- **Vehicle Insurance Support Fund** – Contribute to a dedicated Insurance Fund through a small platform fee on successful bookings, helping eligible drivers access insurance benefits through authorized partners and fostering a safer, more secure parking community.
 - **Ratings & Reviews** – Rate parking experiences based on punctuality, behavior, and reliability.
 
 ### 🅿️ Parking Owner Features
@@ -27,6 +28,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 - **List Parking Spaces** – Register driveways, garages, private lots, or EV-ready parking spaces to generate additional income.
 - **Two Listing Categories** – Choose between Regular Parking and Parking + EV Charging.
 - **Per-kWh EV Charging Pricing** – Set custom electricity rates (₹/kWh) for home-based EV charging.
+- **OCPP-Based EV Charger Management** – Integrate OCPP-compatible EV chargers to monitor charging status, energy consumption, and charging sessions.
 - **Booking Dashboard** – Manage incoming reservations, driver arrivals, active bookings, and earnings.
 - **Category Management** – Filter and manage Regular and EV-enabled parking spaces separately.
 - **Live Driver Tracking** – Monitor the real-time location of drivers with confirmed bookings.
@@ -38,8 +40,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 - **Identity & Digital KYC Verification** – Support consent-based Aadhaar verification through authorized KYC service providers.
 - **Vehicle & Document Verification** – Integrate with authorized vehicle verification platforms and APIs, such as VAHAN, to validate vehicle registration and ownership details.
-- **Platform Fee & Vehicle Insurance Fund** – Introduce a platform fee for successful parking transactions, allocating a predefined portion towards a vehicle insurance support fund.
-- **Vehicle Insurance Integration** – Partner with authorized insurance providers to offer affordable insurance plans, policy renewal reminders, and insurance management.
+- **Vehicle Insurance Support Fund** – Allocate a predefined portion of platform fees to a dedicated Insurance Support Fund, providing eligible drivers access to vehicle insurance benefits through authorized insurance providers and promoting a safer, more secure community.
 
 ---
 
@@ -68,6 +69,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 | Map Integration | Leaflet |
 | Map Components | React-Leaflet |
 | Route Navigation | Leaflet Routing Machine |
+| EV Charger Communication | OCPP |
 | Data Persistence | Browser localStorage |
 
 ---
@@ -166,8 +168,10 @@ EzPark provides transparent parking charges through an automated pricing and bil
 - **Fairness Adjustments** – Adjustments for delays caused by parking owners.
 - **Automated Final Billing** – Automatic calculation of the final payable amount.
 - **EV Charging Rates** – Electricity charges displayed in ₹/kWh for EV-enabled listings.
+- **Platform Fee** – A small, transparent fee applied to every successful parking transaction.
+- **Vehicle Insurance Fund Allocation** – A predefined portion of the platform fee is allocated to a dedicated Vehicle Insurance Support Fund, helping eligible drivers access insurance benefits through authorized providers.
 
-Drivers can review the detailed payment breakdown before confirming their bookings.
+Drivers can review the detailed payment breakdown, including applicable platform fees, before confirming their bookings.
 
 ---
 
@@ -181,9 +185,10 @@ EzPark supports peer-to-peer EV charging by allowing parking owners to list thei
 2. Owners configure their electricity charging rate in ₹/kWh.
 3. Drivers discover EV-enabled parking spaces.
 4. Drivers view the charging rate before making a reservation.
-5. The EV charging facility is provided by the parking owner.
+5. OCPP-compatible EV chargers can communicate with the platform for charging management and monitoring.
+6. The EV charging facility is provided by the parking owner.
 
-The platform supports EV charging listings alongside regular parking spaces.
+The platform supports EV charging listings alongside regular parking spaces, enabling parking owners to offer their charging facilities to EV drivers.
 
 ---
 
@@ -255,7 +260,6 @@ http://localhost:5173
 
 EzPark automatically initializes the following demo accounts on first load.
 
-<<<<<<< HEAD
 | Name | Role | Phone Number | Password |
 |---|---|---|---|
 | Gowtham | Driver | `9876500001` | `password123` |
@@ -263,15 +267,6 @@ EzPark automatically initializes the following demo accounts on first load.
 | Ajay | Parking Owner | `9876500003` | `password123` |
 | Dan | Parking Owner | `9876500004` | `password123` |
 | David | Parking Owner | `9876500005` | `password123` |
-=======
-| Name | Role | Mobile Number | Password |
-|---|---|---|---|
-| Gowtham | Driver | 9876500001 | password123 |
-| Samuel | Parking Owner | 9876500002 | password123 |
-| Ajay | Parking Owner | 9876500003 | password123 |
-| Dan | Parking Owner | 9876500004 | password123 |
-| David | Parking Owner | 9876500005 | password123 |
->>>>>>> 9924c96f6cfc77c9ff4a749bac5bd0194b9dcd32
 
 ### 📍 Seeded Demo Parking Listings
 
