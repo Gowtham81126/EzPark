@@ -27,7 +27,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 - **List Parking Spaces** – Register driveways, garages, private lots, or EV-ready parking spaces to generate additional income.
 - **Two Listing Categories** – Choose between Regular Parking and Parking + EV Charging.
 - **Per-kWh EV Charging Pricing** – Set custom electricity rates (₹/kWh) for home-based EV charging.
-- **OCPP-Based EV Charger Management** – Integrate OCPP-compatible EV chargers to monitor charging status, energy consumption, and charging sessions.
+- **OCPP-Based EV Charger Management** – Integrate OCPP-compatible EV chargers to monitor charging status and energy consumption.
 - **Booking Dashboard** – Manage incoming reservations, driver arrivals, active bookings, and earnings.
 - **Category Management** – Filter and manage Regular and EV-enabled parking spaces separately.
 - **Live Driver Tracking** – Monitor the real-time location of drivers with confirmed bookings.
