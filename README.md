@@ -4,7 +4,7 @@
 
 Drivers can discover nearby parking spaces — including EV charging-enabled spots — make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
 
-With real-time availability, GPS tracking, transparent hourly pricing (parking and EV charging billed separately but shown itemized), photo galleries of listed spaces, automated time-based billing, vehicle insurance benefits, and a seamless booking lifecycle, EzPark makes parking smarter, safer, and more accessible.
+With real-time availability, GPS tracking, transparent pricing, automated billing, vehicle insurance benefits, and a seamless booking lifecycle, EzPark makes parking smarter, safer, and more accessible.
 
 ---
 
@@ -25,9 +25,7 @@ With real-time availability, GPS tracking, transparent hourly pricing (parking a
 
 ### 🅿️ Parking Owner Features
 
-- **List Parking Spaces** – Register driveways, garages, private lots, or residential EV charging spots (standard 15A/16A sockets up to 22 kW AC chargers) without needing specialized OCPP hardware.
-- **Guided 3-Step Listing Wizard** – Create a listing in three simple steps: Category & Location, Pricing, and Slots & Availability.
-- **Photo Uploads** – Add 3–7 photos of your parking space (environment, entrance gate, side views) with built-in suggestions and automatic image compression.
+- **List Parking Spaces** – Register driveways, garages, private lots, or EV-ready parking spaces to generate additional income.
 - **Two Listing Categories** – Choose between Regular Parking and Parking + EV Charging.
 - **Split Hourly Pricing** – Set a parking price (₹/hour) and, for EV spots, a separate EV charging rate (₹/hour) — simple and transparent, with suggested rates based on charger type.
 - **Charger Type Selection** – Pick from 4 charger/socket types; each shows its kW rating and a suggested hourly rate.
@@ -298,10 +296,10 @@ Sample parking owners come with pre-loaded Chennai parking listings, each with 3
 
 | Owner | Location | Category | Pricing | Photos |
 |---|---|---|---|---|
-| Samuel | T Nagar | Regular Parking | ₹25/hour | 3 photos |
-| David | Egmore | Regular Parking | ₹40/hour | 3 photos |
-| Ajay | Anna Nagar | EV + Parking (3.3 kW Wall Box) | ₹25 parking + ₹30 charging /hr | 3 photos |
-| Dan | Velachery | EV + Parking (7.4 kW AC) | ₹40 parking + ₹70 charging /hr | 3 photos |
+| Samuel | T Nagar | Regular Parking | ₹25/hour | 24/7 |
+| David | Egmore | Regular Parking | ₹40/hour | 7 AM – 10 PM |
+| Ajay | Anna Nagar | EV + Parking | ₹18/kWh | 24/7 |
+| Dan | Velachery | EV + Parking | ₹22/kWh | 8 AM – 11 PM |
 
 ### 🧪 Testing Both User Roles Simultaneously
 
