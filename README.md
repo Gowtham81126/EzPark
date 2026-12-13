@@ -190,6 +190,23 @@ Drivers can review the detailed, itemized payment breakdown before confirming th
 
 ---
 
+## 🅿️ Parking System
+
+EzPark's core marketplace lets owners list private parking spaces (driveways, garages, private lots) and drivers reserve them by the hour with transparent, time-based billing.
+
+### How It Works
+
+1. Parking owners register a listing under **Regular Parking** (or **Parking + EV Charging**), set a simple hourly parking price (₹/hour), upload photos, and define availability windows — up to 24/7.
+2. Drivers discover spaces on an interactive map with live availability ("X slots available / Y total") and browse photos before choosing one.
+3. Drivers pick a date, duration, and planned end time, then confirm the booking — the slot's `availableSlots` count is decremented atomically so overselling is impossible.
+4. On arrival, the driver shares live GPS with the owner and verifies entry with an **Entry OTP**; the booking moves from `CONFIRMED` → `ACTIVE` and the billing timer starts.
+5. After the planned end time the booking enters `OVERSTAYING`; leaving early or staying past the 5-minute grace period adjusts the final bill automatically.
+6. At departure, **Exit OTP** verification completes the session (`COMPLETED`) and EzPark computes the final itemized invoice — base parking charge, overtime at 1.3× after the grace period, and fairness adjustments — with a small platform fee applied.
+
+Regular listings bill at the parking hourly rate alone; EV-enabled listings add a separate charging rate on top (see EV Charging System below).
+
+---
+
 ## ⚡ EV Charging System
 
 EzPark enables peer-to-peer EV charging using standard residential electrical setups — from 15A/16A 3-pin sockets to 22 kW AC chargers — without requiring smart OCPP hardware.
