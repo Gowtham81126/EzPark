@@ -182,6 +182,7 @@ EzPark supports peer-to-peer EV charging by allowing parking owners to list thei
 3. Drivers discover EV-enabled parking spaces.
 4. Drivers view the charging rate before making a reservation.
 5. The EV charging facility is provided by the parking owner.
+6. OCPP integration helps to monitor the real-time EV charger energy consumption (kWh) and automatically calculate charging costs for accurate final billing.
 
 The platform supports EV charging listings alongside regular parking spaces, enabling parking owners to offer their charging facilities to EV drivers.
 
