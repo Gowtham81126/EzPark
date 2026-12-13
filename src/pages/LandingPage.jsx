@@ -362,7 +362,7 @@ function LandingPage() {
               </svg>
             </div>
             <div>
-              <h3 className="text-white font-bold text-lg mb-2">Platform Fee &amp; Vehicle Insurance Support Fund</h3>
+              <h3 className="text-white font-bold text-lg mb-2">Vehicle Insurance Support Fund</h3>
               <p className="text-blue-200 text-sm leading-relaxed max-w-3xl">
                 A small, transparent platform fee is applied to every successful parking transaction. A predefined portion of each fee is allocated to a dedicated Vehicle Insurance Support Fund — and through partnerships with authorized insurance providers, eligible drivers gain access to vehicle insurance benefits. Every booking on EzPark contributes to a safer, more protected community.
               </p>
