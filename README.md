@@ -56,7 +56,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ---
 
-## 🛠️ Tech Stack (Demo app)
+## 🛠️ Tech Stack
 
 | Layer | Technology |
 |---|---|
@@ -73,7 +73,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ---
 
-## 📁 Project Structure (Demo app)
+## 📁 Project Structure
 
 ```text
 EzPark/
@@ -328,7 +328,7 @@ To test the driver and parking owner functionalities:
 
 ---
 
-> **Note:** EzPark is a demo application — all datails stored in the browser's localStorage. It resets if browser data is cleared and does not sync across devices. The Tech Stack and Project Structure described above reflect this demo implementation; a real production app may vary, it may also lack some specified features and functionalities.
+> **Note:** EzPark is a demo application — all data (accounts, listings, bookings, photos) is stored in the browser's localStorage. It resets if browser data is cleared and does not sync across devices. The repo is intended to demonstrate the product flow and UI.
 
 ---
 
