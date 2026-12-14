@@ -56,7 +56,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ---
 
-## 🛠️ Tech Stack (Demo app)
+## 🛠️ Tech Stack
 
 | Layer | Technology |
 |---|---|
@@ -73,7 +73,7 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ---
 
-## 📁 Project Structure (Demo app)
+## 📁 Project Structure
 
 ```text
 EzPark/
