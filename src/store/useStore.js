@@ -65,16 +65,10 @@ const useStore = create((set, get) => ({
     localStorage.removeItem('isLoggedIn')
     localStorage.removeItem('currentUser')
     
-    // Stop GPS tracking and clear driver location only if current user is a driver
+    // Stop GPS tracking for drivers; keep last known location for owner-side demo
     if (currentUser?.role === 'driver') {
       if (watchId !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(watchId)
-      }
-      // Clear driver location from localStorage when driver logs out
-      try {
-        localStorage.removeItem('parkeasy_driver_location')
-      } catch (error) {
-        console.error('Error clearing driver location from localStorage:', error)
       }
     }
     
@@ -92,7 +86,7 @@ const useStore = create((set, get) => ({
 
   // Start GPS tracking using watchPosition for continuous updates
   startGPSTracking: () => {
-    const { watchId, currentUser, bookings } = get()
+    const { watchId } = get()
     
     // Clear existing watch if any
     if (watchId !== null && navigator.geolocation) {
@@ -107,39 +101,7 @@ const useStore = create((set, get) => ({
     const newWatchId = navigator.geolocation.watchPosition(
       (position) => {
         const { latitude, longitude } = position.coords
-        const newLocation = { lat: latitude, lng: longitude }
-        
-        // Update global driver location
-        set(() => ({
-          driverLocation: newLocation
-        }))
-        
-        // Also update driverLocation in the driver's active confirmed booking
-        // so the owner can see the real-time location
-        if (currentUser?.id) {
-          const driverConfirmedBooking = bookings.find(
-            b => b.driverId === currentUser.id && b.status === BookingStatus.CONFIRMED
-          )
-          if (driverConfirmedBooking) {
-            const updatedBookings = bookings.map(b =>
-              b.id === driverConfirmedBooking.id ? { ...b, driverLocation: newLocation } : b
-            )
-            set({ bookings: updatedBookings })
-            // Persist to localStorage
-            try {
-              localStorage.setItem('parkeasy_bookings', JSON.stringify(updatedBookings))
-            } catch (error) {
-              console.error('Error saving bookings to localStorage:', error)
-            }
-          }
-        }
-        
-        // Persist to localStorage for cross-tab sync
-        try {
-          localStorage.setItem('parkeasy_driver_location', JSON.stringify(newLocation))
-        } catch (error) {
-          console.error('Error saving driver location to localStorage:', error)
-        }
+        get().updateDriverLocation({ lat: latitude, lng: longitude })
       },
       (error) => {
         console.error('GPS tracking error:', error)
@@ -178,6 +140,42 @@ const useStore = create((set, get) => ({
     return { success: false, error: 'NO_ACTIVE_TRACKING' }
   },
 
+  // Update driver location globally and on the driver's relevant booking
+  updateDriverLocation: (location) => {
+    if (!location) return
+
+    const updatedAt = new Date().toISOString()
+    set({ driverLocation: location })
+
+    try {
+      localStorage.setItem('parkeasy_driver_location', JSON.stringify({ ...location, updatedAt }))
+    } catch (error) {
+      console.error('Error saving driver location to localStorage:', error)
+    }
+
+    const { currentUser, bookings } = get()
+    if (!currentUser?.id) return
+
+    const trackableStatuses = [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.OVERSTAYING]
+    let hasChanges = false
+    const updatedBookings = bookings.map((booking) => {
+      if (booking.driverId === currentUser.id && trackableStatuses.includes(booking.status)) {
+        hasChanges = true
+        return { ...booking, driverLocation: location, driverLocationUpdatedAt: updatedAt }
+      }
+      return booking
+    })
+
+    if (hasChanges) {
+      set({ bookings: updatedBookings })
+      try {
+        localStorage.setItem('parkeasy_bookings', JSON.stringify(updatedBookings))
+      } catch (error) {
+        console.error('Error saving bookings to localStorage:', error)
+      }
+    }
+  },
+
   // Initialize auth state from localStorage
   initializeAuth: () => {
     const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true'
@@ -201,14 +199,20 @@ const useStore = create((set, get) => ({
     try {
       const driverLocationStr = localStorage.getItem('parkeasy_driver_location')
       if (driverLocationStr) {
-        const driverLocation = JSON.parse(driverLocationStr)
+        const driverLocationData = JSON.parse(driverLocationStr)
+        const driverLocation = { lat: driverLocationData.lat, lng: driverLocationData.lng }
+        const driverLocationUpdatedAt = driverLocationData.updatedAt || null
         set({ driverLocation })
         
         // Also update the driverLocation in all confirmed bookings
         const { bookings } = get()
         const updatedBookings = bookings.map(b => {
           if (b.status === BookingStatus.CONFIRMED) {
-            return { ...b, driverLocation }
+            return {
+              ...b,
+              driverLocation,
+              driverLocationUpdatedAt: driverLocationUpdatedAt || b.driverLocationUpdatedAt || null,
+            }
           }
           return b
         })
@@ -308,8 +312,9 @@ const useStore = create((set, get) => ({
     })),
 
   // ── Booking actions ──────────────────────────────────────────
-  createBooking: async ({ driverId, ownerId, slotId, durationMinutes = 60, driverLocation = null }) => {
+  createBooking: async ({ driverId, ownerId, slotId, durationMinutes = 60, driverLocation = null, slotCount = 1 }) => {
     const { addSystemLog, parkingSlots } = get()
+    const count = Math.max(1, Math.floor(slotCount) || 1)
 
     // Check if slot has available slots
     const slot = parkingSlots.find((s) => s.id === slotId)
@@ -329,17 +334,17 @@ const useStore = create((set, get) => ({
       return null
     }
 
-    if (slot.availableSlots <= 0) {
-      console.error(`[Store] ❌ No slots available for slot ${slotId}`)
+    if (slot.availableSlots < count) {
+      console.error(`[Store] ❌ Only ${slot.availableSlots} slots available for slot ${slotId}, requested ${count}`)
       addSystemLog({
         type: 'error',
-        message: `Booking failed: No slots available for ${slot.name}`,
-        details: { slotId, availableSlots: slot.availableSlots }
+        message: `Booking failed: Only ${slot.availableSlots} slots available for ${slot.name}`,
+        details: { slotId, availableSlots: slot.availableSlots, requested: count }
       })
       return null
     }
 
-    const booking = createBooking({ driverId, ownerId, slotId, durationMinutes, driverLocation })
+    const booking = createBooking({ driverId, ownerId, slotId, durationMinutes, driverLocation, slotCount: count })
     if (!booking) {
       return null
     }
@@ -364,7 +369,7 @@ const useStore = create((set, get) => ({
     set((state) => ({ bookings: [...state.bookings, apiResult.booking] }))
 
     // Decrease availableSlots since booking is now CONFIRMED immediately
-    const slotUpdateResult = updateSlotAvailability(slot, -1)
+    const slotUpdateResult = updateSlotAvailability(slot, -count)
     if (slotUpdateResult.success) {
       const updatedSlots = parkingSlots.map((s) => s.id === slotId ? slotUpdateResult.slot : s)
       set({ parkingSlots: updatedSlots })
@@ -376,14 +381,14 @@ const useStore = create((set, get) => ({
       addSystemLog({
         type: 'action',
         message: `Slot availability updated for ${slot.name}: ${slot.availableSlots} → ${slotUpdateResult.slot.availableSlots}`,
-        details: { slotId, change: -1, newAvailableSlots: slotUpdateResult.slot.availableSlots }
+        details: { slotId, change: -count, newAvailableSlots: slotUpdateResult.slot.availableSlots }
       })
     }
 
     addSystemLog({
       type: 'booking',
       message: `New booking created: ${booking.id}`,
-      details: { bookingId: booking.id, driverId, ownerId, slotId, durationMinutes }
+      details: { bookingId: booking.id, driverId, ownerId, slotId, durationMinutes, slotCount: count }
     })
 
     return apiResult.booking
@@ -422,15 +427,16 @@ const useStore = create((set, get) => ({
     const slot = parkingSlots.find((s) => s.id === slotId)
 
     if (slot) {
+      const bookedCount = bookings[idx].slotCount || 1
       let slotChange = 0
 
-      // When booking is cancelled: increase availableSlots by 1
+      // When booking is cancelled: increase availableSlots by booked count
       if (newState === BookingStatus.CANCELLED && (oldState === BookingStatus.CONFIRMED || oldState === BookingStatus.ACTIVE)) {
-        slotChange = 1
+        slotChange = bookedCount
       }
-      // When booking is completed: increase availableSlots by 1
+      // When booking is completed: increase availableSlots by booked count
       else if (newState === BookingStatus.COMPLETED && (oldState === BookingStatus.ACTIVE || oldState === BookingStatus.OVERSTAYING)) {
-        slotChange = 1
+        slotChange = bookedCount
       }
 
       if (slotChange !== 0) {

@@ -13,6 +13,11 @@ import ProfilePage from './pages/ProfilePage'
 import MainScreen from './pages/MainScreen'
 import CreateParkingSlotPage from './pages/CreateParkingSlotPage'
 import DriverDashboard from './pages/DriverDashboard'
+import MyBookingsPage from './pages/MyBookingsPage'
+import BookingHistoryPage from './pages/BookingHistoryPage'
+import OwnerBookingHistoryPage from './pages/OwnerBookingHistoryPage'
+import OwnerConfirmedPage from './pages/OwnerConfirmedPage'
+import OwnerActivePage from './pages/OwnerActivePage'
 import OwnerDashboard from './pages/OwnerDashboard'
 
 function App() {
@@ -137,6 +142,26 @@ function App() {
           <Route
             path="/driver"
             element={isLoggedIn ? <ErrorBoundary><DriverDashboard /></ErrorBoundary> : <Navigate to="/" />}
+          />
+          <Route
+            path="/my-bookings"
+            element={isLoggedIn ? <ErrorBoundary><MyBookingsPage /></ErrorBoundary> : <Navigate to="/" />}
+          />
+          <Route
+            path="/booking-history"
+            element={isLoggedIn ? <ErrorBoundary><BookingHistoryPage /></ErrorBoundary> : <Navigate to="/" />}
+          />
+          <Route
+            path="/owner-booking-history"
+            element={isLoggedIn ? <ErrorBoundary><OwnerBookingHistoryPage /></ErrorBoundary> : <Navigate to="/" />}
+          />
+          <Route
+            path="/owner-confirmed"
+            element={isLoggedIn ? <ErrorBoundary><OwnerConfirmedPage /></ErrorBoundary> : <Navigate to="/" />}
+          />
+          <Route
+            path="/owner-active"
+            element={isLoggedIn ? <ErrorBoundary><OwnerActivePage /></ErrorBoundary> : <Navigate to="/" />}
           />
           <Route
             path="/owner"

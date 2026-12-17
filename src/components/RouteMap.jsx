@@ -10,19 +10,15 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 })
 
-function RouteMap({ destination, driverLocation, routeData, driverBearing }) {
+function RouteMap({ destination, driverLocation }) {
   const mapRef = useRef(null)
   const mapInstanceRef = useRef(null)
-  const routingControlRef = useRef(null)
   const driverMarkerRef = useRef(null)
-  const routeLineRef = useRef(null)
   const fullscreenControlRef = useRef(null)
-  const [distance, setDistance] = useState(null)
-  const [duration, setDuration] = useState(null)
+  const hasFittedBoundsRef = useRef(false)
   const [locationError, setLocationError] = useState(null)
+  const [isRequestingLocation, setIsRequestingLocation] = useState(false)
   const [isFullscreenSupported, setIsFullscreenSupported] = useState(false)
-  const [mapRotation, setMapRotation] = useState(0)
-  const [isRotationSupported, setIsRotationSupported] = useState(false)
 
   // Check for Fullscreen API support
   useEffect(() => {
@@ -35,33 +31,12 @@ function RouteMap({ destination, driverLocation, routeData, driverBearing }) {
     setIsFullscreenSupported(supported)
   }, [])
 
-  // Check for CSS transform support (for map rotation)
-  useEffect(() => {
-    const testEl = document.createElement('div')
-    const transformSupported = 'transform' in testEl.style || 
-                               'webkitTransform' in testEl.style || 
-                               'msTransform' in testEl.style || 
-                               'mozTransform' in testEl.style
-    setIsRotationSupported(transformSupported)
-  }, [])
-
-  // Update map rotation based on driver bearing
-  useEffect(() => {
-    if (!isRotationSupported || driverBearing === null || driverBearing === undefined) {
-      setMapRotation(0)
-      return
-    }
-    
-    // Convert bearing to rotation angle (negative because CSS rotation is clockwise)
-    // Bearing: 0 = North, 90 = East
-    // Rotation: 0 = no rotation, positive = clockwise
-    const rotation = -driverBearing
-    setMapRotation(rotation)
-  }, [driverBearing, isRotationSupported])
-
   useEffect(() => {
     // Initialize map
     if (!mapInstanceRef.current && mapRef.current) {
+      driverMarkerRef.current = null
+      hasFittedBoundsRef.current = false
+
       mapInstanceRef.current = L.map(mapRef.current).setView(
         [destination.lat, destination.lng],
         13
@@ -81,7 +56,6 @@ function RouteMap({ destination, driverLocation, routeData, driverBearing }) {
       L.marker([destination.lat, destination.lng], { icon: redPinIcon })
         .addTo(mapInstanceRef.current)
         .bindPopup('Parking Slot Location')
-        .openPopup()
 
       // Add fullscreen control button if supported
       if (isFullscreenSupported) {
@@ -92,7 +66,7 @@ function RouteMap({ destination, driverLocation, routeData, driverBearing }) {
           onAdd: function(map) {
             const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control')
             const button = L.DomUtil.create('button', '', container)
-            
+
             button.innerHTML = '⛶'
             button.style.cssText = `
               width: 36px;
@@ -154,125 +128,111 @@ function RouteMap({ destination, driverLocation, routeData, driverBearing }) {
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove()
         mapInstanceRef.current = null
+        driverMarkerRef.current = null
       }
     }
   }, [destination, isFullscreenSupported])
 
   useEffect(() => {
-    if (!mapInstanceRef.current || !driverLocation) return
+    const map = mapInstanceRef.current
+    if (!map) return
 
-    // Remove existing routing control if any
-    if (routingControlRef.current) {
-      mapInstanceRef.current.removeControl(routingControlRef.current)
-      routingControlRef.current = null
-    }
-
-    // Remove existing driver marker if any
-    if (driverMarkerRef.current) {
-      mapInstanceRef.current.removeLayer(driverMarkerRef.current)
-      driverMarkerRef.current = null
-    }
-
-    // Remove existing route line if any
-    if (routeLineRef.current) {
-      mapInstanceRef.current.removeLayer(routeLineRef.current)
-      routeLineRef.current = null
-    }
-
-    // Add/update driver location marker
-    driverMarkerRef.current = L.marker([driverLocation.lat, driverLocation.lng], {
-      icon: L.divIcon({
-        className: 'custom-driver-icon',
-        html: '<div style="background-color: #3b82f6; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>',
-        iconSize: [20, 20],
-        iconAnchor: [10, 10]
-      })
-    }).addTo(mapInstanceRef.current)
-    driverMarkerRef.current.bindPopup('Your Location').openPopup()
-
-    // Calculate distance using Haversine formula and draw straight line
-    const updateRoute = () => {
-      try {
-        // Calculate Haversine distance
-        const R = 6371 // Earth's radius in km
-        const dLat = (destination.lat - driverLocation.lat) * Math.PI / 180
-        const dLon = (destination.lng - driverLocation.lng) * Math.PI / 180
-        const a = 
-          Math.sin(dLat/2) * Math.sin(dLat/2) +
-          Math.cos(driverLocation.lat * Math.PI / 180) * Math.cos(destination.lat * Math.PI / 180) * 
-          Math.sin(dLon/2) * Math.sin(dLon/2)
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))
-        const distance = R * c
-        
-        // Estimate duration assuming average speed of 30 km/h in city
-        const duration = (distance / 30) * 60 // minutes
-        
-        // Draw straight line
-        const latLngs = [
-          [driverLocation.lat, driverLocation.lng],
-          [destination.lat, destination.lng]
-        ]
-        routeLineRef.current = L.polyline(latLngs, {
-          color: '#2563eb',
-          weight: 5,
-          opacity: 0.8,
-          dashArray: '10, 10' // Dashed line to indicate it's straight-line distance
-        }).addTo(mapInstanceRef.current)
-        
-        setDistance(distance.toFixed(2))
-        setDuration(Math.round(duration))
-        setLocationError('Straight-line distance')
-      } catch (error) {
-        console.error('Distance calculation failed:', error)
-        setLocationError('Unable to calculate distance.')
+    if (!driverLocation) {
+      if (driverMarkerRef.current) {
+        map.removeLayer(driverMarkerRef.current)
+        driverMarkerRef.current = null
       }
+      hasFittedBoundsRef.current = false
+      return
     }
 
-    updateRoute()
+    if (!driverMarkerRef.current) {
+      driverMarkerRef.current = L.marker([driverLocation.lat, driverLocation.lng], {
+        icon: L.divIcon({
+          className: 'custom-driver-icon',
+          html: '<div style="background-color: #3b82f6; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>',
+          iconSize: [20, 20],
+          iconAnchor: [10, 10]
+        })
+      }).addTo(map)
+      driverMarkerRef.current.bindPopup('Your Location')
+      driverMarkerRef.current.setZIndexOffset(1000)
+    } else {
+      driverMarkerRef.current.setLatLng([driverLocation.lat, driverLocation.lng])
+    }
 
-    // Fit bounds to show both points
-    const bounds = L.latLngBounds([
-      [driverLocation.lat, driverLocation.lng],
-      [destination.lat, destination.lng]
-    ])
-    mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50] })
-
-    return () => {
-      if (driverMarkerRef.current && mapInstanceRef.current) {
-        mapInstanceRef.current.removeLayer(driverMarkerRef.current)
-      }
-      if (routeLineRef.current && mapInstanceRef.current) {
-        mapInstanceRef.current.removeLayer(routeLineRef.current)
-      }
+    if (!hasFittedBoundsRef.current) {
+      const bounds = L.latLngBounds([
+        [driverLocation.lat, driverLocation.lng],
+        [destination.lat, destination.lng]
+      ])
+      map.fitBounds(bounds, { padding: [50, 50] })
+      hasFittedBoundsRef.current = true
     }
   }, [driverLocation, destination])
 
-  const handleRecenter = () => {
-    if (!mapInstanceRef.current || !driverLocation) return
-    
-    mapInstanceRef.current.panTo([driverLocation.lat, driverLocation.lng])
+  const getGoogleMapsUrl = (origin) => {
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}&travelmode=driving`
   }
 
-  // Use routeData prop for consistent distance display
-  useEffect(() => {
-    if (routeData && routeData.distance !== null) {
-      setDistance(routeData.distance.toFixed(1))
-      setDuration(routeData.duration ? Math.round(routeData.duration) : null)
+  const openGoogleMaps = (origin) => {
+    window.open(getGoogleMapsUrl(origin), '_blank', 'noopener,noreferrer')
+  }
+
+  const handleOpenGoogleMaps = () => {
+    if (driverLocation) {
+      openGoogleMaps(driverLocation)
+      return
     }
-  }, [routeData])
+
+    if (!navigator.geolocation) {
+      setLocationError('Location is not supported by this browser.')
+      return
+    }
+
+    const mapsWindow = window.open('', '_blank')
+    setIsRequestingLocation(true)
+    setLocationError(null)
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setIsRequestingLocation(false)
+        const origin = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude
+        }
+        if (mapsWindow) {
+          mapsWindow.location.href = getGoogleMapsUrl(origin)
+        } else {
+          openGoogleMaps(origin)
+        }
+      },
+      (error) => {
+        setIsRequestingLocation(false)
+        mapsWindow?.close()
+        setLocationError('Location permission denied. Please allow location access to get directions.')
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    )
+  }
+
+  const handleRecenter = () => {
+    if (!mapInstanceRef.current || !driverLocation) return
+
+    mapInstanceRef.current.panTo([driverLocation.lat, driverLocation.lng])
+  }
 
   return (
     <div className="w-full">
       {/* Map Container */}
-      <div 
-        ref={mapRef} 
+      <div
+        ref={mapRef}
         className="w-full h-80 rounded-lg border border-gray-200 mb-3"
-        style={{ 
-          zIndex: 1,
-          transform: isRotationSupported && mapRotation !== 0 ? `rotate(${mapRotation}deg)` : 'none',
-          transition: 'transform 0.5s ease-out',
-          transformOrigin: 'center center'
-        }}
+        style={{ zIndex: 1 }}
       />
 
       {/* Location Error Message */}
@@ -282,27 +242,15 @@ function RouteMap({ destination, driverLocation, routeData, driverBearing }) {
         </div>
       )}
 
-      {/* Distance and Time Info */}
-      {distance && duration && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">📍</span>
-              <div>
-                <p className="text-xs text-blue-600">Distance</p>
-                <p className="text-lg font-bold text-blue-800">{distance} km</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">⏱️</span>
-              <div className="text-right">
-                <p className="text-xs text-blue-600">Est. Time</p>
-                <p className="text-lg font-bold text-blue-800">{duration} min</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Google Maps Directions */}
+      <button
+        onClick={handleOpenGoogleMaps}
+        disabled={isRequestingLocation}
+        className="w-full py-3 mb-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+      >
+        <span>🧭</span>
+        {isRequestingLocation ? 'Getting location…' : 'Open in Google Maps for Directions'}
+      </button>
 
       {/* Recenter Button */}
       <button

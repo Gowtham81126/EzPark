@@ -131,7 +131,7 @@ export function transitionBooking(booking, newState) {
 
 // ── Booking Factory ─────────────────────────────────────────────
 
-export function createBooking({ driverId, ownerId, slotId, estimatedArrivalMinutes = 15, durationMinutes = 60, driverLocation = null }) {
+export function createBooking({ driverId, ownerId, slotId, estimatedArrivalMinutes = 15, durationMinutes = 60, driverLocation = null, slotCount = 1 }) {
   // Minimum booking duration validation
   const MIN_DURATION = 15
   if (durationMinutes < MIN_DURATION) {
@@ -146,6 +146,7 @@ export function createBooking({ driverId, ownerId, slotId, estimatedArrivalMinut
     driverId,
     ownerId,
     slotId,
+    slotCount,
     status: BookingStatus.CONFIRMED,
     requestedAt: new Date().toISOString(),
     confirmedAt: new Date().toISOString(),

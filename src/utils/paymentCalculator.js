@@ -15,6 +15,7 @@ const ARRIVAL_GRACE_MINUTES = 10 // 10 minutes grace for arrival
  */
 export function calculatePaymentBreakdown(booking, slot) {
   const { startTime, plannedEndTime, actualArrivalTime, estimatedArrivalTime, durationMinutes } = booking
+  const slotCount = booking.slotCount || 1
   
   if (!startTime || !plannedEndTime) {
     return {
@@ -41,9 +42,9 @@ export function calculatePaymentBreakdown(booking, slot) {
   const actualEnd = new Date(actualEndTime).getTime()
   const actualDurationMinutes = Math.ceil((actualEnd - start) / (60 * 1000))
   
-  // Calculate base charge based on actual duration (not booked duration)
-  const baseCharge = actualDurationMinutes * pricePerMinute
-  const bookedCharge = durationMinutes * pricePerMinute
+  // Calculate base charge based on actual duration (not booked duration), scaled by slot count
+  const baseCharge = actualDurationMinutes * pricePerMinute * slotCount
+  const bookedCharge = durationMinutes * pricePerMinute * slotCount
   
   // Calculate extra time charges
   const plannedEnd = new Date(plannedEndTime).getTime()
@@ -56,7 +57,7 @@ export function calculatePaymentBreakdown(booking, slot) {
     extraMinutes = Math.ceil((actualEnd - gracePeriodEnd) / (60 * 1000))
     // Use dynamic overtime rate based on the effective hourly rate
     const rates = calculateOvertimeRates(effectiveHourlyRate)
-    extraCharge = extraMinutes * rates.overtime_rate_per_min
+    extraCharge = extraMinutes * rates.overtime_rate_per_min * slotCount
   }
   
   // Apply fairness rule adjustments
@@ -70,7 +71,7 @@ export function calculatePaymentBreakdown(booking, slot) {
   if (booking.status === 'COMPLETED' && actualDurationMinutes < durationMinutes) {
     // Driver left early - calculate discount for unused time
     const unusedMinutes = durationMinutes - actualDurationMinutes
-    earlyExitDiscount = unusedMinutes * pricePerMinute
+    earlyExitDiscount = unusedMinutes * pricePerMinute * slotCount
     earlyExitReason = `Early exit discount: ${unusedMinutes} minutes unused`
   }
   
@@ -93,7 +94,7 @@ export function calculatePaymentBreakdown(booking, slot) {
       // Calculate how much of the overstay was caused by owner's delay
       const delayMinutes = Math.min(entryDelayMinutes, extraMinutes)
       const rates = calculateOvertimeRates(effectiveHourlyRate)
-      const adjustment = delayMinutes * rates.overtime_rate_per_min
+      const adjustment = delayMinutes * rates.overtime_rate_per_min * slotCount
       
       // Cap adjustment at the extra charge amount
       adjustmentAmount = Math.min(adjustment, extraCharge)
@@ -104,9 +105,10 @@ export function calculatePaymentBreakdown(booking, slot) {
   const total = baseCharge + extraCharge - adjustmentAmount
   
   // Split base charge into Parking + EV Charging line items for EV slots
-  const parkingCharge = actualDurationMinutes * (parkingHourlyRate / 60)
-  const evCharge = isEv ? actualDurationMinutes * (evHourlyRate / 60) : 0
+  const parkingCharge = actualDurationMinutes * (parkingHourlyRate / 60) * slotCount
+  const evCharge = isEv ? actualDurationMinutes * (evHourlyRate / 60) * slotCount : 0
 
+  const slotSuffix = slotCount > 1 ? ` × ${slotCount} slots` : ''
   const breakdown = []
   if (isEv && evHourlyRate > 0) {
     breakdown.push(
@@ -125,7 +127,7 @@ export function calculatePaymentBreakdown(booking, slot) {
     breakdown.push({
       label: 'Base Charge',
       amount: baseCharge,
-      description: `${actualDurationMinutes} min × ₹${(effectiveHourlyRate / 60).toFixed(2)}/min (₹${effectiveHourlyRate}/hr)`
+      description: `${actualDurationMinutes} min × ₹${(effectiveHourlyRate / 60).toFixed(2)}/min (₹${effectiveHourlyRate}/hr)${slotSuffix}`
     })
   }
   breakdown.push(
@@ -152,6 +154,7 @@ export function calculatePaymentBreakdown(booking, slot) {
     extraMinutes,
     actualDurationMinutes,
     bookedDurationMinutes: durationMinutes,
+    slotCount,
     driverArrivedOnTime: actualArrivalTime ? new Date(actualArrivalTime).getTime() <= new Date(estimatedArrivalTime).getTime() + (ARRIVAL_GRACE_MINUTES * 60 * 1000) : null
   }
 }

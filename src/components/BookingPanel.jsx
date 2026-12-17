@@ -7,6 +7,7 @@ import { getEvChargingLabel, getEvChargerTypeLabel, isEvChargingSlot, resolveEff
 
 function BookingPanel({ slot, onConfirm, onCancel }) {
   const [step, setStep] = useState('details')
+  const [slotCount, setSlotCount] = useState(1)
   const [selectedDuration, setSelectedDuration] = useState(1) // Default 1 hour
   const [customDuration, setCustomDuration] = useState({ days: 0, hours: 0, minutes: 15 }) // Default 15 minutes
   const [isCustom, setIsCustom] = useState(false)
@@ -15,6 +16,7 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
 
   useEffect(() => {
     setStep('details')
+    setSlotCount(1)
   }, [slot?.id])
 
   useEffect(() => {
@@ -63,10 +65,10 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
   const durationHours = isCustom ? totalDurationMinutes / 60 : selectedDuration
   const formatHours = (hours) => `${Math.round(hours * 100) / 100}h`
 
-  // Calculate total price
-  const parkingAmount = durationHours * parkingRate
-  const evAmount = isEvSlot ? durationHours * evRate : 0
-  const totalPrice = durationHours * pricePerHour
+  // Calculate total price (per-slot rates × number of slots)
+  const parkingAmount = durationHours * parkingRate * slotCount
+  const evAmount = isEvSlot ? durationHours * evRate * slotCount : 0
+  const totalPrice = durationHours * pricePerHour * slotCount
 
   const handleDurationChange = (hours) => {
     setIsCustom(false)
@@ -83,7 +85,7 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
   }
 
   const handleConfirm = () => {
-    onConfirm(totalDurationMinutes)
+    onConfirm(totalDurationMinutes, slotCount)
   }
 
   const isConfirmDisabled = isCustom
@@ -159,6 +161,45 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
                 </p>
               )}
             </div>
+
+            {/* Number of Slots Selector */}
+            {canProceed && (
+              <div className="bg-gray-50 rounded-xl p-4 mb-4">
+                <p className="text-sm font-medium text-gray-700 mb-3">Number of Slots</p>
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {Array.from({ length: Math.min(slot.availableSlots, 6) }, (_, i) => i + 1).map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => setSlotCount(n)}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                        slotCount === n
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-white text-gray-700 border border-gray-300 hover:border-blue-400'
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  {slot.availableSlots > 6 && (
+                    <input
+                      type="number"
+                      min="1"
+                      max={slot.availableSlots}
+                      value={slotCount > 6 ? slotCount : ''}
+                      onChange={(e) => {
+                        const v = parseInt(e.target.value)
+                        if (!isNaN(v)) setSlotCount(Math.min(Math.max(v, 1), slot.availableSlots))
+                      }}
+                      placeholder="7+"
+                      className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  )}
+                </div>
+                <p className="text-xs text-gray-500">
+                  One booking &amp; one OTP covers all {slotCount} slot{slotCount === 1 ? '' : 's'}
+                </p>
+              </div>
+            )}
 
             {/* Step 1 Actions */}
             <div className="flex gap-3">
@@ -293,7 +334,7 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
                   <div>
                     <p className="text-sm font-medium text-gray-700">Parking</p>
                     <p className="text-xs text-gray-500">
-                      ₹{parkingRate}/hr × {formatHours(durationHours)}
+                      ₹{parkingRate}/hr × {formatHours(durationHours)}{slotCount > 1 ? ` × ${slotCount} slots` : ''}
                     </p>
                   </div>
                   <p className="text-sm font-semibold text-gray-800">
@@ -306,7 +347,7 @@ function BookingPanel({ slot, onConfirm, onCancel }) {
                     <div>
                       <p className="text-sm font-medium text-gray-700">EV Charging</p>
                       <p className="text-xs text-gray-500">
-                        ₹{evRate}/hr × {formatHours(durationHours)}
+                        ₹{evRate}/hr × {formatHours(durationHours)}{slotCount > 1 ? ` × ${slotCount} slots` : ''}
                       </p>
                     </div>
                     <p className="text-sm font-semibold text-gray-800">

@@ -370,6 +370,12 @@ function CreateParkingSlotPage() {
     <div className="min-h-screen bg-cover bg-center bg-no-repeat flex items-center justify-center p-4 relative" style={{ backgroundImage: "url('/images/bg.png')" }}>
       <div className="absolute inset-0 bg-white/30 pointer-events-none"></div>
       <div className="w-full max-w-lg relative z-10">
+        <button
+          onClick={() => navigate('/main')}
+          className="mb-3 px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
+        >
+          ← Back
+        </button>
         <div className="bg-white rounded-2xl shadow-lg p-8">
           {/* Page Title */}
           <div className="text-center mb-6">
