@@ -328,7 +328,7 @@ To test the driver and parking owner functionalities:
 
 ---
 
-> **Note:** EzPark is a demo application, and all data is stored locally in the browser's localStorage. The data will be reset if the browser's data is cleared and will not sync across devices. The project structure and tech stack are demo-specific and may differ in the production application. It may lack certain specified features and functionalities, that would be available in a production-ready application.
+> **Note:** EzPark is a demo application. Data is stored in browser localStorage, resets when browser data is cleared, and does not sync across devices. The project structure and tech stack may differ from production, and the demo may lack some specified features and functionalities.
 
 ---
 
