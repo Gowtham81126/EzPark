@@ -233,6 +233,9 @@ function CreateParkingSlotPage() {
       if (!price || parseFloat(price) <= 0) {
         newErrors.price = 'Price must be greater than 0'
       }
+      if (!slots || parseInt(slots) <= 0) {
+        newErrors.slots = 'Number of slots must be greater than 0'
+      }
       if (isEv) {
         if (!evChargerType) {
           newErrors.evChargerType = 'Please select a charger / socket type'
@@ -258,6 +261,10 @@ function CreateParkingSlotPage() {
   const handleBack = () => {
     setErrors({})
     setStep((s) => Math.max(1, s - 1))
+  }
+
+  const handleCancel = () => {
+    navigate('/main')
   }
 
   const handleSubmit = async (e) => {
@@ -384,7 +391,7 @@ function CreateParkingSlotPage() {
               ))}
             </div>
             <p className="mt-2 text-xs text-gray-400">
-              {step === 1 ? 'Step 1: Category & Location' : step === 2 ? 'Step 2: Pricing' : 'Step 3: Slots & Availability'}
+              {step === 1 ? 'Step 1: Category & Location' : step === 2 ? 'Step 2: Pricing & Slots' : 'Step 3: Availability & Photos'}
             </p>
           </div>
 
@@ -497,7 +504,7 @@ function CreateParkingSlotPage() {
             </>
             )}
 
-            {/* Price per Hour + EV Charging — Step 2 */}
+            {/* Price, EV Charging + Slots — Step 2 */}
             {step === 2 && (
             <>
             {/* Price per Hour */}
@@ -605,12 +612,7 @@ function CreateParkingSlotPage() {
                 </div>
               </div>
             )}
-            </>
-            )}
 
-            {/* Number of Slots + Availability — Step 3 */}
-            {step === 3 && (
-            <>
             {/* Number of Slots */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -631,7 +633,12 @@ function CreateParkingSlotPage() {
               />
               {errors.slots && <p className="mt-1 text-xs text-red-600">{errors.slots}</p>}
             </div>
+            </>
+            )}
 
+            {/* Availability + Photos — Step 3 */}
+            {step === 3 && (
+            <>
             {/* Availability Hours */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -951,28 +958,35 @@ function CreateParkingSlotPage() {
             )}
 
             {/* Step Navigation */}
-            <div className="flex gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
               {step > 1 && (
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="px-6 py-4 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all"
+                  className="px-6 py-4 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all w-full sm:w-auto"
                 >
                   ← Back
                 </button>
               )}
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="px-6 py-4 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all w-full sm:w-auto"
+              >
+                Cancel
+              </button>
               {step < 3 ? (
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="flex-1 py-4 bg-blue-600 text-white rounded-xl font-semibold text-lg shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all"
+                  className="flex-1 py-4 bg-blue-600 text-white rounded-xl font-semibold text-lg shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all w-full sm:w-auto"
                 >
                   Next →
                 </button>
               ) : (
                 <button
                   type="submit"
-                  className="flex-1 py-4 bg-blue-600 text-white rounded-xl font-semibold text-lg shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all"
+                  className="flex-1 py-4 bg-blue-600 text-white rounded-xl font-semibold text-lg shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all w-full sm:w-auto"
                 >
                   📍 List Space Now
                 </button>
