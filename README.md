@@ -2,9 +2,9 @@
 
 **EzPark** is a peer-to-peer parking marketplace that connects drivers looking for convenient parking spaces with owners who want to monetize their unused parking areas.
 
-Drivers can discover nearby parking spaces — including EV charging-enabled spots — make instant reservations, navigate to their destinations, and complete secure OTP-verified bookings.
+Drivers can discover nearby parking spaces — including EV charging-enabled spots — as distance-sorted cards, make instant reservations, get route directions, and complete secure OTP-verified bookings.
 
-With real-time availability, GPS tracking, transparent pricing, automated billing, vehicle insurance benefits, and a seamless booking lifecycle, EzPark makes parking smarter, safer, and more accessible.
+With real-time availability, GPS-based distance sorting, transparent pricing, automated billing, and a seamless booking lifecycle, EzPark makes parking smarter, safer, and more accessible.
 
 ---
 
@@ -12,31 +12,34 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 
 ### 🚘 Driver Features
 
-- **Parking Categories** – Choose between Regular Parking and Parking + EV Charging.
-- **Live Map Discovery** – Discover nearby parking spaces through an interactive map with real-time availability.
-- **Instant Booking** – Reserve available parking slots in seconds and access owner details.
-- **Photo Gallery** – Browse real photos of the parking space, entrance, and surroundings in a swipeable lightbox before booking.
-- **Turn-by-Turn Navigation** – Navigate directly to booked parking locations using Leaflet Routing Machine.
-- **OTP-Secured Entry & Exit** – Secure parking access and vehicle handover through unique one-time passwords.
-- **Transparent Pricing** – View detailed, itemized payment breakdowns — Parking and EV Charging shown as separate line items — plus grace periods, overtime fees, and fairness adjustments.
-- **EV Charging Awareness** – View charger socket types (15A/16A socket, 3.3 kW wall box, 7.4 kW AC, up to 22 kW three-phase) and per-hour charging rates before booking.
-- **Real-Time GPS Tracking** – Share live location with parking owners throughout an active booking.
-- **Ratings & Reviews** – Rate parking experiences based on punctuality, behavior, and reliability.
+- **Parking Categories** – Regular Parking or Parking + EV Charging.
+- **Distance-Sorted Slot Cards** – Nearby spots as cards sorted by live distance — no map searching. Filter by availability and category.
+- **Instant Booking** – Reserve slots in seconds and view owner details.
+- **Photo Gallery** – Browse real photos of the space before booking.
+- **Route Preview & Directions** – Live map of your route plus Google Maps directions.
+- **OTP-Secured Entry & Exit** – One-time passwords for secure access and handover.
+- **Transparent Pricing** – Itemized breakdowns with grace periods, overtime, and EV charging shown separately.
+- **EV Charging Awareness** – Charger types and hourly rates visible before booking.
+- **Live GPS Location** – Continuous tracking for accurate distances and routes.
+- **Ratings & Reviews** – Rate parking experiences after each session.
 
 ### 🅿️ Parking Owner Features
 
-- **List Parking Spaces** – Register driveways, garages, private lots, or EV-ready parking spaces to generate additional income.
-- **Two Listing Categories** – Choose between Regular Parking and Parking + EV Charging.
-- **Split Hourly Pricing** – Set a parking price (₹/hour) and, for EV spots, a separate EV charging rate (₹/hour) — simple and transparent, with suggested rates based on charger type.
-- **Charger Type Selection** – Pick from 4 charger/socket types; each shows its kW rating and a suggested hourly rate.
-- **Booking Dashboard** – Manage incoming reservations, driver arrivals, active bookings, and earnings.
-- **Category Management** – Filter and manage Regular and EV-enabled parking spaces separately.
-- **Live Driver Tracking** – Monitor the real-time location of drivers with confirmed bookings.
-- **OTP-Verified Access** – Ensure secure parking entry and exact session verification through booking-specific Entry and Exit OTPs.
-- **Flexible Availability Management** – Open or close parking slots with instant availability updates.
-- **Automated Time-Based Billing** – Automatically calculate parking + charging charges, overtime fees, grace periods, and fairness adjustments based on OTP-verified session duration.
+- **List Parking Spaces** – Register driveways, garages, or EV-ready spots to earn income.
+- **Two Listing Categories** – Regular Parking and Parking + EV Charging.
+- **Split Hourly Pricing** – Separate parking and EV charging rates with suggested pricing.
+- **Charger Type Selection** – 4 charger/socket types with kW ratings and suggested rates.
+- **Booking Dashboard** – Card-based menu for reservations, sessions, and earnings.
+- **Category Management** – Manage Regular and EV spaces separately.
+- **Session Oversight** – Live timers, grace periods, and extra charges for active sessions.
+- **OTP-Verified Access** – Entry and Exit OTPs for secure handovers.
+- **Flexible Availability** – Open or close slots instantly.
+- **Booking History & Ratings** – Past bookings grouped by place; rate drivers post-session.
+- **Automated Time-Based Billing** – Auto-calculated charges, overtime, and grace periods.
 
-### 🛡️ Security & Additional Features
+### 🛡️ Security & Planned Features
+
+The following integrations are planned for the platform and are not yet implemented in the demo:
 
 - **Identity & Digital KYC Verification** – Support consent-based Aadhaar verification through authorized KYC service providers.
 - **Vehicle & Document Verification** – Integrate with authorized vehicle verification platforms and APIs, such as VAHAN, to validate vehicle registration and ownership details.
@@ -66,9 +69,9 @@ With real-time availability, GPS tracking, transparent pricing, automated billin
 | Styling | Tailwind CSS 3 |
 | State Management | Zustand |
 | Client-Side Routing | React Router v6 |
-| Map Integration | Leaflet |
-| Map Components | React-Leaflet |
-| Route Navigation | Leaflet Routing Machine |
+| Map Integration | Leaflet + React-Leaflet |
+| Distance Calculation | Haversine formula (straight-line) |
+| Directions | Google Maps deep links |
 | Data Persistence | Browser localStorage |
 
 ---
@@ -191,7 +194,7 @@ EzPark provides transparent parking and EV charging fees through an automated ti
 - **Fairness Adjustments** – Adjustments for delays caused by parking owners.
 - **Itemized Invoice** – The final bill lists **Parking** and **EV Charging** as separate line items for EV bookings.
 - **Automated Session Billing** – Automatically calculates total parking and charging fees from verified Entry OTP and Exit OTP timestamps, eliminating disputes over manual meter readings.
-- **Vehicle Insurance Fund Allocation** – A predefined portion of the platform fee is allocated to a dedicated Vehicle Insurance Support Fund.
+- **Vehicle Insurance Fund Allocation** *(planned)* – A predefined portion of the platform fee will be allocated to a dedicated Vehicle Insurance Support Fund.
 
 Drivers can review the detailed, itemized payment breakdown before confirming their bookings.
 
@@ -204,9 +207,9 @@ EzPark's core marketplace lets owners list private parking spaces (driveways, ga
 ### How It Works
 
 1. Parking owners register a listing under **Regular Parking** (or **Parking + EV Charging**), set a simple hourly parking price (₹/hour), upload photos, and define availability windows — up to 24/7.
-2. Drivers discover spaces on an interactive map with live availability ("X slots available / Y total") and browse photos before choosing one.
-3. Drivers pick a date, duration, and planned end time, then confirm the booking — the slot's `availableSlots` count is decremented atomically so overselling is impossible.
-4. On arrival, the driver shares live GPS with the owner and verifies entry with an **Entry OTP**; the booking moves from `CONFIRMED` → `ACTIVE` and the billing timer starts.
+2. Drivers see nearby spaces as cards sorted by live distance from their GPS location, with availability ("X slots available / Y total") and photos before choosing one.
+3. Drivers pick a duration (and number of slots), then confirm the booking — the slot's `availableSlots` count is decremented atomically so overselling is impossible.
+4. On arrival, the driver verifies entry with an **Entry OTP**; the owner confirms it and the booking moves from `CONFIRMED` → `ACTIVE` and the billing timer starts.
 5. After the planned end time the booking enters `OVERSTAYING`; leaving early or staying past the 5-minute grace period adjusts the final bill automatically.
 6. At departure, **Exit OTP** verification completes the session (`COMPLETED`) and EzPark computes the final itemized invoice — base parking charge, overtime at 1.3× after the grace period, and fairness adjustments — with a small platform fee applied.
 
