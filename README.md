@@ -81,35 +81,55 @@ EzPark/
 ├── src/
 │   ├── components/
 │   │   ├── BookingPanel.jsx
+│   │   ├── CancelConfirmationModal.jsx
 │   │   ├── ConfirmedBookingCard.jsx
+│   │   ├── ErrorBoundary.jsx
 │   │   ├── InvoiceScreen.jsx
-│   │   ├── OwnerRouteMap.jsx
+│   │   ├── LocationTabs.jsx
+│   │   ├── Navbar.jsx
+│   │   ├── NotificationCenter.jsx
+│   │   ├── NotificationToast.jsx
+│   │   ├── NotificationTypeIcon.jsx
 │   │   ├── ParkingCategoryBadge.jsx
+│   │   ├── PaymentBreakdown.jsx
+│   │   ├── RatingForm.jsx
 │   │   ├── RouteMap.jsx
 │   │   ├── SlotCard.jsx
-│   │   ├── SlotPhotoGallery.jsx
-│   │   └── ...
+│   │   └── SlotPhotoGallery.jsx
 │   │
 │   ├── pages/
 │   │   ├── LandingPage.jsx
 │   │   ├── AboutPage.jsx
+│   │   ├── ContactPage.jsx
 │   │   ├── LoginPage.jsx
 │   │   ├── SignupPage.jsx
+│   │   ├── ProfilePage.jsx
 │   │   ├── MainScreen.jsx
+│   │   ├── CreateParkingSlotPage.jsx
 │   │   ├── DriverDashboard.jsx
+│   │   ├── FindParkingPage.jsx
+│   │   ├── MyBookingsPage.jsx
+│   │   ├── BookingHistoryPage.jsx
 │   │   ├── OwnerDashboard.jsx
-│   │   └── CreateParkingSlotPage.jsx
+│   │   ├── OwnerLocationsPage.jsx
+│   │   ├── OwnerConfirmedPage.jsx
+│   │   ├── OwnerActivePage.jsx
+│   │   └── OwnerBookingHistoryPage.jsx
 │   │
 │   ├── store/
 │   │   └── useStore.js
 │   │
 │   └── utils/
+│       ├── bookingGrouper.js
 │       ├── bookingStateMachine.js
 │       ├── paymentCalculator.js
 │       ├── overstayCalculator.js
 │       ├── parkingCategories.js
 │       ├── slotAvailabilityManager.js
+│       ├── timeAvailability.js
+│       ├── availabilityFormatter.js
 │       ├── distanceCalculator.js
+│       ├── notificationHelper.js
 │       ├── userDatabase.js
 │       └── mockData.js
 │
