@@ -7,21 +7,54 @@ import { groupBookings } from '../utils/bookingGrouper'
 const bookingGroupKey = (b) => `${b.slotId}:${b.driverId}`
 
 const STATUS_BADGE = {
-  [BookingStatus.CONFIRMED]: 'bg-green-100 text-green-700 border-green-300',
-  [BookingStatus.ACTIVE]: 'bg-emerald-100 text-emerald-700 border-emerald-300',
-  [BookingStatus.OVERSTAYING]: 'bg-red-100 text-red-700 border-red-300',
-  [BookingStatus.COMPLETED]: 'bg-gray-100 text-gray-600 border-gray-300',
-  [BookingStatus.CANCELLED]: 'bg-red-100 text-red-600 border-red-300',
-  [BookingStatus.EXPIRED]: 'bg-gray-100 text-gray-500 border-gray-300',
+  [BookingStatus.CONFIRMED]: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  [BookingStatus.ACTIVE]: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  [BookingStatus.OVERSTAYING]: 'bg-red-50 text-red-700 border-red-200',
+  [BookingStatus.COMPLETED]: 'bg-slate-100 text-slate-700 border-slate-200',
+  [BookingStatus.CANCELLED]: 'bg-red-50 text-red-700 border-red-200',
+  [BookingStatus.EXPIRED]: 'bg-slate-100 text-slate-600 border-slate-200',
 }
 
-const STATUS_ICON = {
-  [BookingStatus.CONFIRMED]: '✅',
-  [BookingStatus.ACTIVE]: '🚗',
-  [BookingStatus.OVERSTAYING]: '⚠️',
-  [BookingStatus.COMPLETED]: '✨',
-  [BookingStatus.CANCELLED]: '❌',
-  [BookingStatus.EXPIRED]: '⏰',
+const renderStatusIcon = (status) => {
+  switch (status) {
+    case BookingStatus.CONFIRMED:
+    case BookingStatus.COMPLETED:
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      )
+    case BookingStatus.ACTIVE:
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      )
+    case BookingStatus.OVERSTAYING:
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      )
+    case BookingStatus.CANCELLED:
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      )
+    case BookingStatus.EXPIRED:
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      )
+    default:
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+        </svg>
+      )
+  }
 }
 
 function OwnerBookingHistoryPage() {
@@ -31,6 +64,7 @@ function OwnerBookingHistoryPage() {
   const bookings = useStore((s) => s.bookings)
   const submitRating = useStore((s) => s.submitRating)
   const [historyFilter, setHistoryFilter] = useState('all')
+  const [historySort, setHistorySort] = useState('newest')
   const [showAllHistory, setShowAllHistory] = useState(false)
   const [historyPlace, setHistoryPlace] = useState(null)
   const [showRatingModal, setShowRatingModal] = useState(false)
@@ -42,9 +76,9 @@ function OwnerBookingHistoryPage() {
     return [...filtered].sort((a, b) => {
       const dateA = new Date(a.confirmedAt || a.requestedAt || 0).getTime()
       const dateB = new Date(b.confirmedAt || b.requestedAt || 0).getTime()
-      return dateB - dateA
+      return historySort === 'newest' ? dateB - dateA : dateA - dateB
     })
-  }, [ownerBookings])
+  }, [ownerBookings, historySort])
 
   const handleOpenRating = (booking) => {
     setRatingBooking(booking)
@@ -83,12 +117,12 @@ function OwnerBookingHistoryPage() {
 
   const renderHistoryBooking = (b) => (
     <div key={b.id} className="space-y-3">
-      <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center justify-between hover:shadow-md transition-shadow">
+      <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm hover:shadow-md transition-shadow">
         <div>
-          <p className="font-medium text-gray-800">
+          <p className="font-semibold text-slate-900">
             {getSlotName(b.slotId)}
           </p>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Driver: {b.driverId} &middot;{' '}
             {b.confirmedAt || b.requestedAt
               ? new Date(b.confirmedAt || b.requestedAt).toLocaleString()
@@ -96,28 +130,28 @@ function OwnerBookingHistoryPage() {
           </p>
         </div>
         <span
-          className={`text-xs px-3 py-1.5 rounded-full font-medium border flex items-center gap-1.5 ${
-            STATUS_BADGE[b.status] || 'bg-gray-100 text-gray-600 border-gray-300'
+          className={`self-start sm:self-auto text-xs px-3 py-1.5 rounded-full font-semibold border inline-flex items-center gap-1.5 flex-shrink-0 ${
+            STATUS_BADGE[b.status] || 'bg-slate-100 text-slate-700 border-slate-200'
           }`}
         >
-          <span>{STATUS_ICON[b.status] || '📋'}</span>
+          {renderStatusIcon(b.status)}
           <span>{b.status.replace(/_/g, ' ')}</span>
         </span>
       </div>
 
       {/* Rating Prompt for Completed Bookings */}
       {b.status === BookingStatus.COMPLETED && !b.ownerHasRated && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-          <div className="flex items-center justify-between">
+        <div className="bg-amber-50/95 border border-amber-200 rounded-2xl p-4 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="font-medium text-amber-800">Rate Your Experience</p>
-              <p className="text-xs text-amber-600 mt-1">
+              <p className="font-semibold text-amber-900 text-sm">Rate Your Experience</p>
+              <p className="text-xs text-amber-700 mt-0.5">
                 Please rate the driver for this booking
               </p>
             </div>
             <button
               onClick={() => handleOpenRating(b)}
-              className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors text-sm font-medium"
+              className="self-start sm:self-auto px-4 py-2 bg-amber-600 text-white rounded-xl hover:bg-amber-700 transition-colors text-xs sm:text-sm font-semibold shadow-sm"
             >
               Rate Now
             </button>
@@ -133,34 +167,40 @@ function OwnerBookingHistoryPage() {
     const first = placeBookings[0]
     return (
       <div className="min-h-screen bg-cover bg-center bg-no-repeat relative" style={{ backgroundImage: "url('/images/bg.png')" }}>
-        <div className="absolute inset-0 bg-white/30 pointer-events-none"></div>
-        <div className="max-w-6xl mx-auto px-4 py-6 relative z-10">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">Booking History</h2>
-            <p className="text-gray-500 text-sm mt-1">Your past parking bookings</p>
-          </div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-950/10 via-sky-900/5 to-indigo-950/15 pointer-events-none" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 relative z-10">
           <button
             onClick={() => setHistoryPlace(null)}
-            className="mb-4 px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
+            className="mb-5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/90 text-slate-700 border border-slate-200 hover:bg-white hover:border-slate-300 transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            ← Back
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back
           </button>
-          <div className="mb-4">
-            <h4 className="text-lg font-semibold text-gray-800">
+
+          <div className="mb-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Booking History</h2>
+            <p className="text-slate-700 font-medium text-sm mt-1">Your past parking bookings</p>
+          </div>
+
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-4 sm:p-5 mb-5 shadow-sm">
+            <h4 className="text-lg font-bold text-slate-900">
               {first ? getSlotName(first.slotId) : 'Place'}
             </h4>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               {first ? `Driver: ${first.driverId} · ` : ''}
               {placeBookings.length} booking{placeBookings.length !== 1 ? 's' : ''}
             </p>
           </div>
+
           <div className="space-y-3">
             {placeBookings.map(renderHistoryBooking)}
           </div>
 
           {/* Rating Form Modal */}
           {showRatingModal && ratingBooking && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
               <RatingForm
                 booking={ratingBooking}
                 userType="owner"
@@ -176,42 +216,67 @@ function OwnerBookingHistoryPage() {
 
   return (
     <div className="min-h-screen bg-cover bg-center bg-no-repeat relative" style={{ backgroundImage: "url('/images/bg.png')" }}>
-      <div className="absolute inset-0 bg-white/30 pointer-events-none"></div>
-      <div className="max-w-6xl mx-auto px-4 py-6 relative z-10">
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-950/10 via-sky-900/5 to-indigo-950/15 pointer-events-none" />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 relative z-10">
         <button
           onClick={() => navigate('/owner')}
-          className="mb-3 px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
+          className="mb-5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/90 text-slate-700 border border-slate-200 hover:bg-white hover:border-slate-300 transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
-          ← Back
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Back
         </button>
+
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">Booking History</h2>
-          <p className="text-gray-500 text-sm mt-1">Your past parking bookings</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Booking History</h2>
+          <p className="text-slate-700 font-medium text-sm mt-1">Your past parking bookings</p>
         </div>
 
         {/* Filter tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+          <div className="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm p-1 rounded-xl border border-slate-200 shadow-sm self-start">
             {HISTORY_FILTERS.map(({ key, label }) => (
               <button
                 key={key}
                 onClick={() => { setHistoryFilter(key); setShowAllHistory(false) }}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                   historyFilter === key
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400 hover:text-blue-600'
+                    ? 'bg-blue-600 text-white shadow-sm font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                 }`}
               >
                 {label}
               </button>
             ))}
           </div>
+
+          {/* Sort By */}
+          <div className="self-start sm:self-auto">
+            <select
+              value={historySort}
+              onChange={(e) => setHistorySort(e.target.value)}
+              className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/90 backdrop-blur-sm border border-slate-200 text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+            </select>
+          </div>
         </div>
 
         {otherBookings.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-6">No booking history yet.</p>
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 text-center py-14 px-6 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+            <p className="text-sm font-medium text-slate-700">No booking history yet.</p>
+          </div>
         ) : filteredHistory.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-6">No bookings match this filter.</p>
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 text-center py-14 px-6 shadow-sm">
+            <p className="text-sm font-medium text-slate-700">No bookings match this filter.</p>
+          </div>
         ) : (
           <>
             <div className="space-y-3">
@@ -225,26 +290,30 @@ function OwnerBookingHistoryPage() {
                   <button
                     key={key}
                     onClick={() => setHistoryPlace(key)}
-                    className="w-full bg-white rounded-xl border border-gray-200 p-4 flex items-center justify-between hover:shadow-md hover:border-blue-300 transition-all text-left"
+                    className="group w-full bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex items-center justify-between gap-4 shadow-sm hover:shadow-md hover:border-blue-300 transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
-                    <div>
-                      <p className="font-medium text-gray-800">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate group-hover:text-blue-700 transition-colors">
                         {getSlotName(first.slotId)}
                       </p>
-                      <p className="text-xs text-gray-400 mt-1">
+                      <p className="text-xs text-slate-500 mt-1">
                         Driver: {first.driverId} &middot; {group.length} booking{group.length !== 1 ? 's' : ''} &middot;{' '}
                         {latestDate
                           ? new Date(latestDate).toLocaleString()
                           : 'Date unavailable'}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5 flex-shrink-0">
                       {group.length > 1 && (
-                        <span className="text-xs px-3 py-1.5 rounded-full font-medium border bg-blue-50 text-blue-700 border-blue-200">
+                        <span className="text-xs px-2.5 py-1 rounded-full font-semibold border bg-blue-50 text-blue-700 border-blue-200">
                           ×{group.length}
                         </span>
                       )}
-                      <span className="text-xs text-gray-400">›</span>
+                      <div className="w-8 h-8 rounded-lg bg-slate-50 group-hover:bg-blue-50 flex items-center justify-center text-slate-400 group-hover:text-blue-600 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </div>
                     </div>
                   </button>
                 )
@@ -253,13 +322,13 @@ function OwnerBookingHistoryPage() {
 
             {/* Show More / Show Less */}
             {(hasMore || showAllHistory) && (
-              <div className="mt-4 text-center">
+              <div className="mt-5 text-center">
                 <button
                   onClick={() => setShowAllHistory((v) => !v)}
-                  className="px-5 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-600 bg-white hover:bg-gray-50 hover:border-blue-400 hover:text-blue-600 transition-colors"
+                  className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 bg-white/95 hover:bg-white hover:border-blue-300 hover:text-blue-700 shadow-sm transition-all"
                 >
                   {showAllHistory
-                    ? `Show Less`
+                    ? 'Show Less'
                     : `Show More (${historyGroups.length - PAGE_SIZE} more)`}
                 </button>
               </div>
@@ -269,7 +338,7 @@ function OwnerBookingHistoryPage() {
 
         {/* Rating Form Modal */}
         {showRatingModal && ratingBooking && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <RatingForm
               booking={ratingBooking}
               userType="owner"

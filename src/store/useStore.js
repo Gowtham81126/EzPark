@@ -7,12 +7,44 @@ import { calculateOvertimeRates } from '../utils/overstayCalculator'
 import { userDatabase } from '../utils/userDatabase'
 import { PARKING_CATEGORIES, getParkingCategory, resolveEffectiveHourlyRate } from '../utils/parkingCategories'
 
+const NOTIFICATIONS_STORAGE_KEY = 'parkeasy_notifications'
+const MAX_NOTIFICATIONS = 100
+
+const loadNotificationsFromStorage = () => {
+  try {
+    const raw = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY)
+    if (raw === null) {
+      const seeded = mockNotifications.map((n) => ({
+        ...n,
+        title: n.title || 'Welcome to EzPark',
+        readBy: n.readBy || [],
+        dismissedBy: n.dismissedBy || [],
+      }))
+      localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(seeded))
+      return seeded
+    }
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : []
+  } catch (error) {
+    console.error('Error loading notifications from localStorage:', error)
+    return []
+  }
+}
+
+const saveNotificationsToStorage = (notifications) => {
+  try {
+    localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(notifications))
+  } catch (error) {
+    console.error('Error saving notifications to localStorage:', error)
+  }
+}
+
 const useStore = create((set, get) => ({
   currentUser: null,
   isLoggedIn: false,
   bookings: [],
   parkingSlots: [],
-  notifications: mockNotifications,
+  notifications: loadNotificationsFromStorage(),
   systemLogs: [],
   currentTime: Date.now(),
   driverLocation: null,
@@ -45,15 +77,17 @@ const useStore = create((set, get) => ({
       localStorage.setItem('isLoggedIn', 'true')
       localStorage.setItem('currentUser', JSON.stringify(userWithRole))
       
-      // Reload bookings and parking slots from localStorage on login
+      // Reload bookings, parking slots, and notifications from localStorage on login
       const bookings = await userDatabase.getBookings()
       const slots = await userDatabase.getParkingSlots()
+      const notifications = loadNotificationsFromStorage()
       
       set(() => ({
         currentUser: userWithRole,
         isLoggedIn: true,
         bookings,
         parkingSlots: slots,
+        notifications,
       }))
       return { success: true }
     }
@@ -77,7 +111,7 @@ const useStore = create((set, get) => ({
       isLoggedIn: false,
       parkingSlots: [],
       bookings: [],
-      notifications: mockNotifications,
+      notifications: [],
       // Only clear driverLocation and watchId if current user is a driver
       driverLocation: currentUser?.role === 'driver' ? null : get().driverLocation,
       watchId: currentUser?.role === 'driver' ? null : get().watchId,
@@ -285,18 +319,98 @@ const useStore = create((set, get) => ({
     }
   },
 
+  initializeNotifications: () => {
+    const notifications = loadNotificationsFromStorage()
+    set({ notifications })
+  },
+
   addNotification: (notification) =>
-    set((state) => ({
-      notifications: [
-        { id: Date.now(), ...notification },
-        ...state.notifications,
-      ],
-    })),
+    set((state) => {
+      const currentStored = loadNotificationsFromStorage()
+      const baseList = currentStored.length >= state.notifications.length ? currentStored : state.notifications
+      const nextNotification = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toISOString(),
+        readBy: [],
+        dismissedBy: [],
+        ...notification,
+      }
+      const updated = [nextNotification, ...baseList].slice(0, MAX_NOTIFICATIONS)
+      saveNotificationsToStorage(updated)
+      return { notifications: updated }
+    }),
+
+  markNotificationRead: (notificationId, userId) =>
+    set((state) => {
+      if (!userId) return state
+      const updated = state.notifications.map((n) => {
+        if (n.id !== notificationId) return n
+        const readBy = n.readBy || []
+        if (readBy.includes(userId)) return n
+        return { ...n, readBy: [...readBy, userId] }
+      })
+      saveNotificationsToStorage(updated)
+      return { notifications: updated }
+    }),
+
+  markAllNotificationsRead: (userId) =>
+    set((state) => {
+      if (!userId) return state
+      const updated = state.notifications.map((n) => {
+        const isTarget = !n.forUserId && !n.targetUserIds
+          ? true
+          : n.forUserId === userId || (n.targetUserIds && n.targetUserIds.includes(userId))
+        if (!isTarget) return n
+        const readBy = n.readBy || []
+        if (readBy.includes(userId)) return n
+        return { ...n, readBy: [...readBy, userId] }
+      })
+      saveNotificationsToStorage(updated)
+      return { notifications: updated }
+    }),
+
+  dismissNotification: (notificationId, userId) =>
+    set((state) => {
+      if (!userId) return state
+      const updated = state.notifications.map((n) => {
+        if (n.id !== notificationId) return n
+        const readBy = n.readBy || []
+        const dismissedBy = n.dismissedBy || []
+        return {
+          ...n,
+          readBy: readBy.includes(userId) ? readBy : [...readBy, userId],
+          dismissedBy: dismissedBy.includes(userId) ? dismissedBy : [...dismissedBy, userId],
+        }
+      })
+      saveNotificationsToStorage(updated)
+      return { notifications: updated }
+    }),
+
+  clearNotificationsForUser: (userId) =>
+    set((state) => {
+      if (!userId) return state
+      const updated = state.notifications.map((n) => {
+        const isTarget = !n.forUserId && !n.targetUserIds
+          ? true
+          : n.forUserId === userId || (n.targetUserIds && n.targetUserIds.includes(userId))
+        if (!isTarget) return n
+        const readBy = n.readBy || []
+        const dismissedBy = n.dismissedBy || []
+        return {
+          ...n,
+          readBy: readBy.includes(userId) ? readBy : [...readBy, userId],
+          dismissedBy: dismissedBy.includes(userId) ? dismissedBy : [...dismissedBy, userId],
+        }
+      })
+      saveNotificationsToStorage(updated)
+      return { notifications: updated }
+    }),
 
   clearNotifications: () =>
-    set(() => ({
-      notifications: [],
-    })),
+    set(() => {
+      saveNotificationsToStorage([])
+      return { notifications: [] }
+    }),
 
   addSystemLog: (log) =>
     set((state) => ({
@@ -494,7 +608,7 @@ const useStore = create((set, get) => ({
     return get().bookings.filter((b) => b.ownerId === ownerId)
   },
 
-  ownerVerifyOTP: (bookingId, enteredOTP) => {
+  ownerVerifyOTP: async (bookingId, enteredOTP) => {
     const { bookings, transitionBooking, addNotification, addSystemLog } = get()
     const booking = bookings.find((b) => b.id === bookingId)
 
@@ -526,7 +640,7 @@ const useStore = create((set, get) => ({
     }
 
     // Transition to ACTIVE (owner verified driver's OTP and allows entry)
-    const activeResult = transitionBooking(bookingId, BookingStatus.ACTIVE)
+    const activeResult = await transitionBooking(bookingId, BookingStatus.ACTIVE)
     if (!activeResult.success) {
       return activeResult
     }
@@ -537,20 +651,37 @@ const useStore = create((set, get) => ({
       details: { bookingId }
     })
 
+    const verifiedSlot = get().parkingSlots.find((s) => s.id === booking.slotId)
+    const verifiedSlotName = verifiedSlot?.name || booking.slotId
+
     // Add notification to driver
     addNotification({
-      message: `Owner has verified your OTP. You can now enter parking for booking ${bookingId}`,
-      type: 'booking',
+      title: 'Entry Verified',
+      message: `Your entry OTP was verified for ${verifiedSlotName}. Your parking session is now active.`,
+      type: 'success',
       timestamp: new Date().toISOString(),
       forRole: 'driver',
       forUserId: booking.driverId,
       bookingId: booking.id,
+      actionPath: '/my-bookings',
+    })
+
+    // Add floating notification to owner pointing to Active Sessions
+    addNotification({
+      title: 'Session Started',
+      message: `Entry OTP verified for ${verifiedSlotName}. View it in Active Sessions.`,
+      type: 'success',
+      timestamp: new Date().toISOString(),
+      forRole: 'owner',
+      forUserId: booking.ownerId,
+      bookingId: booking.id,
+      actionPath: '/owner-active',
     })
 
     return { success: true, booking: activeResult.booking }
   },
 
-  cancelBooking: (bookingId, reason = 'user_cancelled') => {
+  cancelBooking: async (bookingId, reason = 'user_cancelled') => {
     const { bookings, transitionBooking, addNotification, addSystemLog } = get()
     const booking = bookings.find((b) => b.id === bookingId)
 
@@ -590,7 +721,7 @@ const useStore = create((set, get) => ({
     }
 
     // Transition to CANCELLED
-    const result = transitionBooking(bookingId, BookingStatus.CANCELLED)
+    const result = await transitionBooking(bookingId, BookingStatus.CANCELLED)
     
     if (result.success) {
       addSystemLog({
@@ -599,20 +730,62 @@ const useStore = create((set, get) => ({
         details: { bookingId, reason }
       })
 
-      const message = reason === 'owner_no_show' 
-        ? `Booking cancelled - driver did not arrive. Driver rating decreased.`
-        : reason === 'driver_no_show'
-          ? `Booking cancelled - owner did not arrive. Owner rating decreased.`
-          : `Booking cancelled by user`
+      const cancelledSlot = get().parkingSlots.find((s) => s.id === booking.slotId)
+      const cancelledSlotName = cancelledSlot?.name || booking.slotId
 
-      addNotification({
-        message,
-        type: 'booking',
-        timestamp: new Date().toISOString(),
-        forRole: 'both',
-        forUserId: booking.driverId,
-        bookingId: bookingId,
-      })
+      if (reason === 'owner_no_show') {
+        addNotification({
+          title: 'Booking Cancelled by Owner',
+          message: `Your booking at ${cancelledSlotName} was cancelled because check-in was not completed.`,
+          type: 'warning',
+          timestamp: new Date().toISOString(),
+          forRole: 'driver',
+          forUserId: booking.driverId,
+          bookingId: bookingId,
+          actionPath: '/booking-history',
+        })
+        addNotification({
+          title: 'Booking Cancelled',
+          message: `Booking at ${cancelledSlotName} was cancelled and the slot is available again.`,
+          type: 'info',
+          timestamp: new Date().toISOString(),
+          forRole: 'owner',
+          forUserId: booking.ownerId,
+          bookingId: bookingId,
+          actionPath: '/owner-booking-history',
+        })
+      } else if (reason === 'driver_no_show') {
+        addNotification({
+          title: 'Booking Cancelled by Driver',
+          message: `A driver cancelled their booking at ${cancelledSlotName}. The slot is open again.`,
+          type: 'warning',
+          timestamp: new Date().toISOString(),
+          forRole: 'owner',
+          forUserId: booking.ownerId,
+          bookingId: bookingId,
+          actionPath: '/owner-booking-history',
+        })
+        addNotification({
+          title: 'Booking Cancelled',
+          message: `Your booking at ${cancelledSlotName} has been cancelled.`,
+          type: 'info',
+          timestamp: new Date().toISOString(),
+          forRole: 'driver',
+          forUserId: booking.driverId,
+          bookingId: bookingId,
+          actionPath: '/booking-history',
+        })
+      } else {
+        addNotification({
+          title: 'Booking Cancelled',
+          message: `Booking at ${cancelledSlotName} was cancelled.`,
+          type: 'info',
+          timestamp: new Date().toISOString(),
+          forRole: 'both',
+          targetUserIds: [booking.driverId, booking.ownerId],
+          bookingId: bookingId,
+        })
+      }
     }
 
     return result
@@ -692,6 +865,19 @@ const useStore = create((set, get) => ({
       details: { bookingId, exitOTP }
     })
 
+    const exitSlot = get().parkingSlots.find((s) => s.id === booking.slotId)
+    const exitSlotName = exitSlot?.name || booking.slotId
+    get().addNotification({
+      title: 'Driver Ready to Exit',
+      message: `Driver generated an exit OTP for ${exitSlotName}. Verify it to complete checkout.`,
+      type: 'booking',
+      timestamp: new Date().toISOString(),
+      forRole: 'owner',
+      forUserId: booking.ownerId,
+      bookingId: booking.id,
+      actionPath: '/owner-active',
+    })
+
     return { success: true, exitOTP }
   },
 
@@ -725,7 +911,7 @@ const useStore = create((set, get) => ({
     return { success: true }
   },
 
-  ownerVerifyExitOTP: (bookingId, enteredOTP) => {
+  ownerVerifyExitOTP: async (bookingId, enteredOTP) => {
     const { bookings, transitionBooking, addNotification, addSystemLog } = get()
     const booking = bookings.find((b) => b.id === bookingId)
 
@@ -766,7 +952,7 @@ const useStore = create((set, get) => ({
     }
 
     // Transition to COMPLETED
-    const result = transitionBooking(bookingId, BookingStatus.COMPLETED)
+    const result = await transitionBooking(bookingId, BookingStatus.COMPLETED)
     
     if (result.success) {
       addSystemLog({
@@ -783,13 +969,17 @@ const useStore = create((set, get) => ({
       set({ parkingSlots: updatedSlots })
 
       // Add notification to driver
+      const completedSlot = get().parkingSlots.find((s) => s.id === booking.slotId)
+      const completedSlotName = completedSlot?.name || booking.slotId
       addNotification({
-        message: `Owner has verified your exit OTP. Parking session completed for booking ${bookingId}`,
-        type: 'booking',
+        title: 'Session Completed',
+        message: `Exit OTP verified at ${completedSlotName}. Your parking session is complete.`,
+        type: 'success',
         timestamp: new Date().toISOString(),
         forRole: 'driver',
         forUserId: booking.driverId,
         bookingId: bookingId,
+        actionPath: '/booking-history',
       })
     }
 
@@ -798,36 +988,40 @@ const useStore = create((set, get) => ({
 
   // ── Booking Monitoring for Time-Based Events ───────────────────
   checkBookingTimeEvents: () => {
-    const { bookings, transitionBooking, addNotification, addSystemLog } = get()
+    const { bookings, parkingSlots, transitionBooking, addNotification, addSystemLog } = get()
     const now = Date.now()
 
     const updatedBookings = [...bookings]
     let hasChanges = false
 
     bookings.forEach((booking, index) => {
-      // Only monitor ACTIVE bookings with planned end time
-      if (booking.status !== BookingStatus.ACTIVE || !booking.plannedEndTime) {
+      // Only monitor ACTIVE or OVERSTAYING bookings with planned end time
+      if (![BookingStatus.ACTIVE, BookingStatus.OVERSTAYING].includes(booking.status) || !booking.plannedEndTime) {
         return
       }
 
+      const slot = parkingSlots.find((s) => s.id === booking.slotId)
+      const slotName = slot?.name || booking.slotId
       const plannedEnd = new Date(booking.plannedEndTime).getTime()
       const tenMinutesBeforeEnd = plannedEnd - (10 * 60 * 1000)
       const gracePeriodEnd = plannedEnd + (5 * 60 * 1000) // 5 min grace after planned end
 
       // Check if 10 minutes before end - notify driver
-      if (now >= tenMinutesBeforeEnd && now < plannedEnd && !booking.nearEndNotified) {
+      if (booking.status === BookingStatus.ACTIVE && now >= tenMinutesBeforeEnd && now < plannedEnd && !booking.nearEndNotified) {
         addSystemLog({
           type: 'info',
           message: `10-minute warning sent for booking ${booking.id}`,
           details: { bookingId: booking.id }
         })
         addNotification({
-          message: `Your parking session at slot ${booking.slotId} ends in 10 minutes`,
-          type: 'booking',
+          title: '10 Minutes Remaining',
+          message: `Your parking session at ${slotName} ends in 10 minutes.`,
+          type: 'warning',
           timestamp: new Date().toISOString(),
           forRole: 'driver',
           forUserId: booking.driverId,
           bookingId: booking.id,
+          actionPath: '/my-bookings',
         })
         updatedBookings[index] = { ...booking, nearEndNotified: true }
         hasChanges = true
@@ -843,12 +1037,24 @@ const useStore = create((set, get) => ({
             details: { bookingId: booking.id }
           })
           addNotification({
-            message: `Your parking session has ended. 5-minute grace period started.`,
-            type: 'booking',
+            title: 'Grace Period Started',
+            message: `Your parking time at ${slotName} has ended. Exit within 5 minutes to avoid extra charges.`,
+            type: 'warning',
             timestamp: new Date().toISOString(),
             forRole: 'driver',
             forUserId: booking.driverId,
             bookingId: booking.id,
+            actionPath: '/my-bookings',
+          })
+          addNotification({
+            title: 'Driver in Grace Period',
+            message: `Booked time ended at ${slotName}. 5-minute grace period started.`,
+            type: 'warning',
+            timestamp: new Date().toISOString(),
+            forRole: 'owner',
+            forUserId: booking.ownerId,
+            bookingId: booking.id,
+            actionPath: '/owner-active',
           })
           // Update the booking in our local array with graceStartTime
           const updatedIdx = updatedBookings.findIndex((b) => b.id === booking.id)
@@ -870,35 +1076,46 @@ const useStore = create((set, get) => ({
           details: { bookingId: booking.id }
         })
         addNotification({
-          message: `Grace period ended. Extra charges now apply for overstay.`,
-          type: 'booking',
+          title: 'Overstay Charges Active',
+          message: `Grace period ended at ${slotName}. Extra charges now apply for overstay.`,
+          type: 'error',
           timestamp: new Date().toISOString(),
           forRole: 'driver',
           forUserId: booking.driverId,
           bookingId: booking.id,
+          actionPath: '/my-bookings',
         })
-        updatedBookings[index] = { 
-          ...booking, 
+        addNotification({
+          title: 'Overstay Alert',
+          message: `Grace period ended at ${slotName}. Overstay charges are now accruing.`,
+          type: 'warning',
+          timestamp: new Date().toISOString(),
+          forRole: 'owner',
+          forUserId: booking.ownerId,
+          bookingId: booking.id,
+          actionPath: '/owner-active',
+        })
+        updatedBookings[index] = {
+          ...updatedBookings[index],
           graceEndNotified: true,
-          gracePeriodUsed: true 
+          gracePeriodUsed: true
         }
         hasChanges = true
       }
 
       // Calculate extra charges for overstay after grace period
-      if (now >= gracePeriodEnd && booking.status === BookingStatus.OVERSTAYING) {
+      if (now >= gracePeriodEnd && updatedBookings[index].status === BookingStatus.OVERSTAYING) {
         const overstayMilliseconds = now - gracePeriodEnd
         const overstayMinutes = Math.ceil(overstayMilliseconds / (60 * 1000))
         
         // Get the slot to determine the effective hourly rate for dynamic overtime rate
-        const slot = parkingSlots.find((s) => s.id === booking.slotId)
         const hourlyPrice = slot ? resolveEffectiveHourlyRate(slot) : 30 // Default to ₹30/hr
         const rates = calculateOvertimeRates(hourlyPrice)
         const newCharges = overstayMinutes * rates.overtime_rate_per_min
 
         // Only update when charges actually change (new minute starts), not every millisecond
-        if (newCharges !== booking.extraCharges) {
-          updatedBookings[index] = { ...booking, extraCharges: newCharges, extraTime: overstayMilliseconds }
+        if (newCharges !== updatedBookings[index].extraCharges) {
+          updatedBookings[index] = { ...updatedBookings[index], extraCharges: newCharges, extraTime: overstayMilliseconds }
           hasChanges = true
         }
       }
@@ -906,6 +1123,7 @@ const useStore = create((set, get) => ({
 
     if (hasChanges) {
       set({ bookings: updatedBookings })
+      get().saveBookingsToStorage()
     }
   },
 
@@ -1021,20 +1239,24 @@ const useStore = create((set, get) => ({
       details: { bookingId, userType, avgRating: avgRatingStr }
     })
 
-    // Notify the other user if they haven't rated yet
+    // Notify the other user about the submitted rating
     const otherUserId = userType === 'driver' ? booking.ownerId : booking.driverId
     const otherRole = userType === 'driver' ? 'owner' : 'driver'
-    
-    if (!updatedBooking[otherRole === 'driver' ? 'driverHasRated' : 'ownerHasRated']) {
-      addNotification({
-        message: `Your booking partner has submitted their rating. Please rate them as well.`,
-        type: 'rating',
-        timestamp: new Date().toISOString(),
-        forRole: otherRole,
-        forUserId: otherUserId,
-        bookingId: bookingId,
-      })
-    }
+    const ratedSlot = parkingSlots.find((s) => s.id === slotId)
+    const ratedSlotName = ratedSlot?.name || slotId
+    const otherHasRated = Boolean(updatedBooking[otherRole === 'driver' ? 'driverHasRated' : 'ownerHasRated'])
+
+    addNotification({
+      title: 'New Rating Received',
+      message: otherHasRated
+        ? `Your booking partner rated you ${avgRatingStr}/5 for ${ratedSlotName}.`
+        : `Your booking partner rated ${avgRatingStr}/5 for ${ratedSlotName}. Share your rating too.`,
+      type: 'rating',
+      timestamp: new Date().toISOString(),
+      forRole: otherRole,
+      forUserId: otherUserId,
+      bookingId: bookingId,
+    })
 
     return { success: true, booking: updatedBooking }
   },
@@ -1134,6 +1356,16 @@ const useStore = create((set, get) => ({
         details: { locationName, parkingCategory, totalSlots, price, coordinates }
       })
 
+      get().addNotification({
+        title: 'Space Listed',
+        message: `"${locationName}" is now live with ${totalSlots} slot${totalSlots === 1 ? '' : 's'} at ₹${price}/hr.`,
+        type: 'success',
+        timestamp: new Date().toISOString(),
+        forRole: 'owner',
+        forUserId: ownerId,
+        actionPath: '/owner-locations',
+      })
+
       return { success: true, slot: result.slot }
     } else {
       addSystemLog({
@@ -1176,6 +1408,16 @@ const useStore = create((set, get) => ({
       type: 'action',
       message: `Slot availability toggled for ${slot.name}: ${slot.isAvailable ? 'OPEN' : 'CLOSED'}`,
       details: { slotId, newAvailability }
+    })
+
+    get().addNotification({
+      title: newAvailability ? 'Space Opened' : 'Space Closed',
+      message: `"${slot.name}" is now ${newAvailability ? 'open for new bookings' : 'closed to new bookings'}.`,
+      type: 'info',
+      timestamp: new Date().toISOString(),
+      forRole: 'owner',
+      forUserId: slot.ownerId,
+      actionPath: '/owner-locations',
     })
 
     return { success: true, slot: updatedSlots[idx] }

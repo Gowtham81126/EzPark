@@ -20,30 +20,32 @@ function SlotPhotoGallery({ photos, title, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl"
+        className="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
           <div>
-            <h3 className="font-bold text-gray-800">{title || 'Parking Space Photos'}</h3>
-            <p className="text-xs text-gray-500">{index + 1} / {photos.length}</p>
+            <h3 className="font-bold text-slate-900">{title || 'Parking Space Photos'}</h3>
+            <p className="text-xs text-slate-500">{index + 1} / {photos.length}</p>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2"
+            className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors"
             aria-label="Close"
           >
-            ✕
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
         {/* Image */}
-        <div className="relative bg-gray-100 flex items-center justify-center" style={{ minHeight: '320px' }}>
+        <div className="relative bg-slate-900 flex items-center justify-center" style={{ minHeight: '320px' }}>
           <img
             src={photos[index]}
             alt={`Photo ${index + 1}`}
@@ -53,17 +55,21 @@ function SlotPhotoGallery({ photos, title, onClose }) {
             <>
               <button
                 onClick={prev}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow flex items-center justify-center text-gray-700 hover:bg-white"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow-md flex items-center justify-center text-slate-700 hover:bg-white transition-colors"
                 aria-label="Previous photo"
               >
-                ‹
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
               </button>
               <button
                 onClick={next}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow flex items-center justify-center text-gray-700 hover:bg-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow-md flex items-center justify-center text-slate-700 hover:bg-white transition-colors"
                 aria-label="Next photo"
               >
-                ›
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
               </button>
             </>
           )}
@@ -71,13 +77,13 @@ function SlotPhotoGallery({ photos, title, onClose }) {
 
         {/* Thumbnails */}
         {photos.length > 1 && (
-          <div className="flex gap-2 px-5 py-3 overflow-x-auto border-t border-gray-100">
+          <div className="flex gap-2 px-5 py-3 overflow-x-auto border-t border-slate-100 bg-slate-50">
             {photos.map((src, i) => (
               <button
                 key={i}
                 onClick={() => setIndex(i)}
-                className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
-                  i === index ? 'border-blue-500' : 'border-transparent opacity-60 hover:opacity-100'
+                className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-all ${
+                  i === index ? 'border-blue-600 ring-2 ring-blue-200' : 'border-transparent opacity-60 hover:opacity-100'
                 }`}
               >
                 <img src={src} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-cover" />

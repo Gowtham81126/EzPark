@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore'
+import NotificationCenter from './NotificationCenter'
 
 function Navbar() {
   const { currentUser, logout } = useStore()
@@ -11,7 +12,7 @@ function Navbar() {
   const handleLogout = () => {
     setShowDropdown(false)
     logout()
-    navigate('/')
+    navigate('/login')
   }
 
   // Close dropdown when clicking outside
@@ -34,18 +35,7 @@ function Navbar() {
         </Link>
 
         <div className="flex items-center gap-4">
-          <Link
-            to="/about"
-            className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
-          >
-            About
-          </Link>
-          <Link
-            to="/contact"
-            className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
-          >
-            Contact
-          </Link>
+          <NotificationCenter />
 
           {/* Name dropdown */}
           <div className="relative" ref={dropdownRef}>

@@ -67,7 +67,7 @@ function RouteMap({ destination, driverLocation }) {
             const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control')
             const button = L.DomUtil.create('button', '', container)
 
-            button.innerHTML = '⛶'
+            button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>'
             button.style.cssText = `
               width: 36px;
               height: 36px;
@@ -231,13 +231,13 @@ function RouteMap({ destination, driverLocation }) {
       {/* Map Container */}
       <div
         ref={mapRef}
-        className="w-full h-80 rounded-lg border border-gray-200 mb-3"
+        className="w-full h-80 rounded-xl border border-slate-200 mb-3 overflow-hidden shadow-sm"
         style={{ zIndex: 1 }}
       />
 
       {/* Location Error Message */}
       {locationError && (
-        <div className="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-2 rounded-lg text-sm mb-3">
+        <div className="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-xl text-xs sm:text-sm mb-3">
           {locationError}
         </div>
       )}
@@ -246,9 +246,12 @@ function RouteMap({ destination, driverLocation }) {
       <button
         onClick={handleOpenGoogleMaps}
         disabled={isRequestingLocation}
-        className="w-full py-3 mb-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full py-2.5 mb-2.5 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 transition-all shadow-sm disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       >
-        <span>🧭</span>
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
         {isRequestingLocation ? 'Getting location…' : 'Open in Google Maps for Directions'}
       </button>
 
@@ -256,9 +259,13 @@ function RouteMap({ destination, driverLocation }) {
       <button
         onClick={handleRecenter}
         disabled={!driverLocation}
-        className="w-full py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full py-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-colors font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
       >
-        <span>🎯</span> Recenter to My Location
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <circle cx="12" cy="12" r="3" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2" />
+        </svg>
+        Recenter to My Location
       </button>
     </div>
   )

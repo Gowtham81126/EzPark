@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useStore, BookingStatus } from './store/useStore'
 import { userDatabase } from './utils/userDatabase'
 import Navbar from './components/Navbar'
+import NotificationToast from './components/NotificationToast'
 import ErrorBoundary from './components/ErrorBoundary'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
@@ -13,14 +14,21 @@ import ProfilePage from './pages/ProfilePage'
 import MainScreen from './pages/MainScreen'
 import CreateParkingSlotPage from './pages/CreateParkingSlotPage'
 import DriverDashboard from './pages/DriverDashboard'
+import FindParkingPage from './pages/FindParkingPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import BookingHistoryPage from './pages/BookingHistoryPage'
 import OwnerBookingHistoryPage from './pages/OwnerBookingHistoryPage'
 import OwnerConfirmedPage from './pages/OwnerConfirmedPage'
 import OwnerActivePage from './pages/OwnerActivePage'
+import OwnerLocationsPage from './pages/OwnerLocationsPage'
 import OwnerDashboard from './pages/OwnerDashboard'
 
 function App() {
+  const location = useLocation()
+  const isLandingPage = location.pathname === '/'
+  const isAboutPage = location.pathname === '/about'
+  const isContactPage = location.pathname === '/contact'
+  const hideNavbar = isLandingPage || isAboutPage || isContactPage
   const isLoggedIn = useStore((s) => s.isLoggedIn)
   const currentUser = useStore((s) => s.currentUser)
   const bookings = useStore((s) => s.bookings)
@@ -31,6 +39,7 @@ function App() {
   const initializeBookings = useStore((s) => s.initializeBookings)
   const initializeParkingSlots = useStore((s) => s.initializeParkingSlots)
   const initializeDriverLocation = useStore((s) => s.initializeDriverLocation)
+  const initializeNotifications = useStore((s) => s.initializeNotifications)
 
   // Initialize app data on load
   useEffect(() => {
@@ -41,6 +50,7 @@ function App() {
       initializeBookings()
       initializeParkingSlots()
       initializeDriverLocation()
+      initializeNotifications()
     }
 
     initializeApp()
@@ -102,20 +112,26 @@ function App() {
       if (key === 'parkeasy_driver_location') {
         initializeDriverLocation()
       }
+
+      // Reload notifications if they changed in another tab
+      if (key === 'parkeasy_notifications') {
+        initializeNotifications()
+      }
     }
 
     window.addEventListener('storage', handleStorageChange)
     return () => window.removeEventListener('storage', handleStorageChange)
-  }, [initializeAuth, initializeBookings, initializeParkingSlots, initializeDriverLocation])
+  }, [initializeAuth, initializeBookings, initializeParkingSlots, initializeDriverLocation, initializeNotifications])
 
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-gray-50">
-        {isLoggedIn && <Navbar />}
+        {isLoggedIn && !hideNavbar && <Navbar />}
+        {isLoggedIn && !hideNavbar && <NotificationToast />}
         <Routes>
           <Route
             path="/"
-            element={isLoggedIn ? <Navigate to="/main" /> : <ErrorBoundary><LandingPage /></ErrorBoundary>}
+            element={<ErrorBoundary><LandingPage /></ErrorBoundary>}
           />
           <Route
             path="/login"
@@ -144,6 +160,10 @@ function App() {
             element={isLoggedIn ? <ErrorBoundary><DriverDashboard /></ErrorBoundary> : <Navigate to="/" />}
           />
           <Route
+            path="/find-parking"
+            element={isLoggedIn ? <ErrorBoundary><FindParkingPage /></ErrorBoundary> : <Navigate to="/" />}
+          />
+          <Route
             path="/my-bookings"
             element={isLoggedIn ? <ErrorBoundary><MyBookingsPage /></ErrorBoundary> : <Navigate to="/" />}
           />
@@ -162,6 +182,10 @@ function App() {
           <Route
             path="/owner-active"
             element={isLoggedIn ? <ErrorBoundary><OwnerActivePage /></ErrorBoundary> : <Navigate to="/" />}
+          />
+          <Route
+            path="/owner-locations"
+            element={isLoggedIn ? <ErrorBoundary><OwnerLocationsPage /></ErrorBoundary> : <Navigate to="/" />}
           />
           <Route
             path="/owner"

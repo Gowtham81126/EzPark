@@ -1,368 +1,150 @@
-import { useState, useEffect, useRef } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore'
-import SlotCard from '../components/SlotCard'
-import BookingPanel from '../components/BookingPanel'
-import { isParkingOpen } from '../utils/timeAvailability'
-import { calculateRouteDistance, formatRouteDistance } from '../utils/distanceCalculator'
-import { PARKING_CATEGORIES, PARKING_CATEGORY_OPTIONS, getParkingCategory, getParkingCategoryMeta } from '../utils/parkingCategories'
+import { useStore, BookingStatus } from '../store/useStore'
 
 function DriverDashboard() {
   const navigate = useNavigate()
   const currentUser = useStore((s) => s.currentUser)
-  const parkingSlots = useStore((s) => s.parkingSlots)
-  const addNotification = useStore((s) => s.addNotification)
-  const createBooking = useStore((s) => s.createBooking)
+  const bookings = useStore((s) => s.bookings)
   const getDriverAverageRating = useStore((s) => s.getDriverAverageRating)
-  const driverLocation = useStore((s) => s.driverLocation)
-  const initializeParkingSlots = useStore((s) => s.initializeParkingSlots)
-  const [bookingSlotId, setBookingSlotId] = useState(null)
-  const [showBookingPanel, setShowBookingPanel] = useState(false)
-  const [selectedSlot, setSelectedSlot] = useState(null)
-  const [locationError, setLocationError] = useState(null)
-  const [routeDistances, setRouteDistances] = useState({})
-  const [selectedFilter, setSelectedFilter] = useState('all')
-  const [selectedCategory, setSelectedCategory] = useState(PARKING_CATEGORIES.REGULAR)
-  const [driverBearing, setDriverBearing] = useState(null)
 
-  // Track last driver location to prevent redundant route calculations
-  const lastDriverLocationRef = useRef(null)
+  const activeBookingCount = useMemo(
+    () =>
+      (bookings || []).filter(
+        (b) =>
+          b.driverId === currentUser?.id &&
+          [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.OVERSTAYING].includes(b.status)
+      ).length,
+    [bookings, currentUser?.id]
+  )
 
-  // Continuous GPS tracking for auto-updating parking slots as user moves
-  useEffect(() => {
-    let watchId = null
-    if (navigator.geolocation) {
-      watchId = navigator.geolocation.watchPosition(
-        (position) => {
-          const { latitude, longitude, heading } = position.coords
-          console.log('Location updated:', { latitude, longitude, heading })
-          useStore.getState().updateDriverLocation({ lat: latitude, lng: longitude })
-          
-          // Update bearing if available (heading is in degrees, 0 = North, null if not moving)
-          if (heading !== null && heading !== undefined && !isNaN(heading)) {
-            setDriverBearing(heading)
-          }
-          
-          setLocationError(null)
-        },
-        (error) => {
-          console.error('GPS tracking error:', error)
-          if (error.code === 1) {
-            setLocationError('Location permission denied. Please allow location access.')
-          } else if (error.code === 2) {
-            setLocationError('Location unavailable. Please check your GPS.')
-          } else if (error.code === 3) {
-            setLocationError('Location request timed out.')
-          }
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 5000
-        }
-      )
-    }
-    return () => {
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId)
-      }
-    }
-  }, [])
+  const hasOverstaying = useMemo(
+    () =>
+      (bookings || []).some(
+        (b) => b.driverId === currentUser?.id && b.status === BookingStatus.OVERSTAYING
+      ),
+    [bookings, currentUser?.id]
+  )
 
-  // Calculate route distances for all parking slots when driver location changes
-  useEffect(() => {
-    console.log('Distance calculation useEffect triggered, driverLocation:', driverLocation)
-    if (!driverLocation || !parkingSlots || parkingSlots.length === 0) {
-      console.log('Skipping distance calculation - missing data')
-      return
-    }
-
-    // Skip if location hasn't changed significantly (prevent redundant calculations)
-    const locationKey = `${driverLocation.lat.toFixed(5)},${driverLocation.lng.toFixed(5)}`
-    if (lastDriverLocationRef.current === locationKey) {
-      console.log('Skipping - location unchanged')
-      return
-    }
-    lastDriverLocationRef.current = locationKey
-
-    let isMounted = true
-
-    const calculateAllDistances = async () => {
-      console.log('Starting distance calculations for', parkingSlots.length, 'slots')
-      const distances = {}
-
-      for (const slot of parkingSlots) {
-        if (!isMounted) return
-        if (slot.coordinates && slot.coordinates.lat && slot.coordinates.lng) {
-          const routeData = await calculateRouteDistance(driverLocation, slot.coordinates)
-          distances[slot.id] = routeData
-          console.log(`Distance calculated for ${slot.id}:`, routeData)
-        }
-      }
-
-      if (isMounted) {
-        console.log('Setting route distances:', distances)
-        setRouteDistances(distances)
-      }
-    }
-
-    calculateAllDistances()
-
-    return () => {
-      isMounted = false
-    }
-  }, [driverLocation, parkingSlots])
-
-  // Filter parking slots - apply filter and sort by distance
-  const filteredSlots = (parkingSlots || [])
-    .map((slot) => {
-      // Use route distance for sorting and display
-      const routeData = routeDistances[slot.id] || { distance: null, duration: null, isApproximate: false }
-      const distance = routeData.distance !== null ? routeData.distance : Infinity
-      
-      return { 
-        ...slot, 
-        calculatedDistance: distance,
-        routeData: routeData
-      }
-    })
-    .filter((slot) => {
-      // Exclude current user's own parking slots from find parkings
-      if (slot.ownerId === currentUser?.id) {
-        return false
-      }
-
-      const isFull = slot.availableSlots === 0
-      const isOpen = isParkingOpen(slot)
-      const isOwnerClosed = !slot.isAvailable
-      
-      switch (selectedFilter) {
-        case 'all':
-          return true
-        case 'open':
-          return !isFull && isOpen && !isOwnerClosed
-        case 'closed':
-          return (!isOpen && !isFull) || isOwnerClosed
-        case 'full':
-          return isFull
-        default:
-          return true
-      }
-    })
-    .sort((a, b) => {
-      // Handle Infinity values in sorting - put them at the end
-      const aDist = a.calculatedDistance === Infinity ? 99999 : a.calculatedDistance
-      const bDist = b.calculatedDistance === Infinity ? 99999 : b.calculatedDistance
-      return aDist - bDist
-    })
-
-  const visibleSlots = filteredSlots.filter((slot) => getParkingCategory(slot) === selectedCategory)
-  const selectedCategoryMeta = getParkingCategoryMeta(selectedCategory)
-
-  // Load all parking slots globally on mount (for Find Parking flow)
-  // This ensures drivers see all available slots regardless of which owner created them
-  useEffect(() => {
-    initializeParkingSlots()
-  }, [initializeParkingSlots])
-
-  const handleBook = (slot) => {
-    setSelectedSlot(slot)
-    setShowBookingPanel(true)
-  }
-
-  const handleConfirmBooking = (durationMinutes, slotCount = 1) => {
-    if (!selectedSlot || !currentUser) return
-
-    setBookingSlotId(selectedSlot.id)
-    const booking = createBooking({
-      driverId: currentUser.id,
-      ownerId: selectedSlot.ownerId,
-      slotId: selectedSlot.id,
-      durationMinutes,
-      driverLocation, // Pass driver's current location for route display
-      slotCount,
-    })
-
-    if (!booking) {
-      // Booking failed (likely no slots available)
-      addNotification({
-        message: `No slots available for ${selectedSlot.name}`,
-        type: 'error',
-        timestamp: new Date().toISOString(),
-        forRole: 'driver',
-        forUserId: currentUser.id,
-      })
-      setShowBookingPanel(false)
-      setSelectedSlot(null)
-      setBookingSlotId(null)
-      return
-    }
-
-    addNotification({
-      message: `New booking confirmed for ${selectedSlot.name}`,
-      type: 'booking',
-      timestamp: new Date().toISOString(),
-      forRole: 'owner',
-      forUserId: selectedSlot.ownerId,
-      bookingId: booking.id,
-    })
-
-    setShowBookingPanel(false)
-    setSelectedSlot(null)
-    setBookingSlotId(null)
-  }
-
-  const handleCloseBookingPanel = () => {
-    setShowBookingPanel(false)
-    setSelectedSlot(null)
-  }
-
-  const handleRefreshLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords
-          console.log('Location refreshed:', { latitude, longitude })
-          useStore.getState().updateDriverLocation({ lat: latitude, lng: longitude })
-          setLocationError(null)
-        },
-        (error) => {
-          console.error('Location refresh error:', error)
-          if (error.code === 1) {
-            setLocationError('Location permission denied. Please allow location access.')
-          } else if (error.code === 2) {
-            setLocationError('Location unavailable. Please check your GPS.')
-          } else if (error.code === 3) {
-            setLocationError('Location request timed out.')
-          }
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0
-        }
-      )
-    } else {
-      setLocationError('Geolocation is not supported by your browser.')
-    }
-  }
+  const menuCards = [
+    {
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      ),
+      iconBg: 'bg-blue-50 text-blue-600 ring-blue-100',
+      title: 'Find Parking',
+      subtitle: 'Browse and book parking slots',
+      path: '/find-parking',
+    },
+    {
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+      ),
+      iconBg: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+      title: 'My Bookings',
+      subtitle: 'Your active bookings and OTPs',
+      path: '/my-bookings',
+      badgeCount: activeBookingCount,
+      badgeClass: hasOverstaying ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white',
+    },
+    {
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      iconBg: 'bg-indigo-50 text-indigo-600 ring-indigo-100',
+      title: 'Booking History',
+      subtitle: 'Past and completed bookings',
+      path: '/booking-history',
+    },
+  ]
 
   return (
     <div className="min-h-screen bg-cover bg-center bg-no-repeat relative" style={{ backgroundImage: "url('/images/bg.png')" }}>
-      <div className="absolute inset-0 bg-white/30 pointer-events-none"></div>
-      <div className="max-w-6xl mx-auto px-4 py-6 relative z-10">
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-950/10 via-sky-900/5 to-indigo-950/15 pointer-events-none" />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 relative z-10">
         <button
           onClick={() => navigate('/main')}
-          className="mb-3 px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
+          className="mb-5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/90 text-slate-700 border border-slate-200 hover:bg-white hover:border-slate-300 transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
-          ← Back
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Back
         </button>
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-800">
-              Welcome, {currentUser?.name} 👋
-            </h2>
-            <p className="text-gray-500 text-sm mt-1">
-              Find the perfect parking spot near you
-            </p>
+
+        <div className="mb-6">
+          <span className="inline-block text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-2">
+            Driver Hub
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            Welcome, {currentUser?.name}
+          </h2>
+          <p className="text-slate-700 font-medium text-sm mt-1">
+            Find the perfect parking spot near you
+          </p>
+        </div>
+
+        {/* Driver Rating Stat */}
+        <div className="mb-7">
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-5 shadow-sm flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Average Rating</p>
+              <div className="mt-1 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-amber-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <p className="text-2xl font-bold text-slate-900">{getDriverAverageRating(currentUser?.id)}</p>
+              </div>
+            </div>
+            <span className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full">
+              Driver Score
+            </span>
           </div>
-          <button
-            onClick={() => navigate('/my-bookings')}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-white border border-gray-300 text-gray-600 hover:border-blue-400 hover:text-blue-600 transition-colors shadow-sm"
-          >
-            📋 My Bookings
-          </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-1 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <p className="text-sm text-gray-400">Average Rating</p>
-          <p className="text-2xl font-bold text-amber-600">⭐ {getDriverAverageRating(currentUser?.id)}</p>
-        </div>
-      </div>
-
-      {/* ── Parking Slots ─────────────────────────────────────── */}
-      <div className="mb-4">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-700">Parking Slots</h3>
-          
-          {/* Filter Buttons */}
-          <div className="flex items-center gap-2">
+        {/* Navigation Menu Cards */}
+        <div className="grid grid-cols-1 gap-3.5 max-w-xl mx-auto">
+          {menuCards.map((card) => (
             <button
-              onClick={handleRefreshLocation}
-              className="px-4 py-2 rounded-lg text-sm font-medium transition-all bg-blue-600 text-white shadow-md hover:bg-blue-700 flex items-center gap-2"
+              key={card.path}
+              onClick={() => navigate(card.path)}
+              className="group bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 px-5 sm:px-6 py-4 sm:py-5 w-full flex items-center gap-4 text-left shadow-sm hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
-              📍 Locate Me
+              <div className={`w-12 h-12 rounded-xl ring-1 flex items-center justify-center flex-shrink-0 ${card.iconBg}`}>
+                {card.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="block font-semibold text-slate-900 text-base group-hover:text-blue-700 transition-colors">
+                    {card.title}
+                  </span>
+                  {card.badgeCount > 0 && (
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-xs font-bold shadow-sm tabular-nums ${card.badgeClass}`}
+                    >
+                      {card.badgeCount > 99 ? '99+' : card.badgeCount}
+                    </span>
+                  )}
+                </div>
+                <span className="block text-xs sm:text-sm text-slate-500 mt-0.5">
+                  {card.subtitle}
+                </span>
+              </div>
+              <div className="w-8 h-8 rounded-lg bg-slate-50 group-hover:bg-blue-50 flex items-center justify-center text-slate-400 group-hover:text-blue-600 transition-colors flex-shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
             </button>
-            {['all', 'open', 'closed', 'full'].map((filter) => (
-              <button
-                key={filter}
-                onClick={() => setSelectedFilter(filter)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  selectedFilter === filter
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {filter.charAt(0).toUpperCase() + filter.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
-        
-        {/* Location Error Message */}
-        {locationError && (
-          <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-700 px-4 py-2 rounded-lg text-sm">
-            {locationError}
-          </div>
-        )}
-      </div>
-
-      {/* Parking Category Selector */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        {PARKING_CATEGORY_OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={selectedCategory === option.value}
-            onClick={() => setSelectedCategory(option.value)}
-            className={`rounded-xl border-2 px-4 py-3 text-left transition-all ${
-              selectedCategory === option.value ? option.selectedClass : option.unselectedClass
-            }`}
-          >
-            <span className="block text-sm font-semibold">{option.label}</span>
-            <span className="mt-1 block text-xs opacity-80">{option.description}</span>
-          </button>
-        ))}
-      </div>
-
-      {visibleSlots.length === 0 ? (
-        <div className="text-center py-12 text-gray-400">
-          No {selectedCategoryMeta.label} spaces match the current filters.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visibleSlots.map((slot) => (
-            <SlotCard
-              key={slot.id}
-              slot={slot}
-              view="driver"
-              onBook={handleBook}
-              calculatedDistance={formatRouteDistance(slot.routeData)}
-            />
           ))}
         </div>
-      )}
-
-      {/* Booking Panel Modal */}
-      {showBookingPanel && selectedSlot && (
-        <BookingPanel
-          slot={selectedSlot}
-          onConfirm={handleConfirmBooking}
-          onCancel={handleCloseBookingPanel}
-        />
-      )}
-
       </div>
     </div>
   )
