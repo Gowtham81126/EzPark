@@ -1,30 +1,30 @@
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useStore, BookingStatus } from '../store/useStore'
+import { sumBills } from '../utils/paymentCalculator'
+import { moneyShort } from '../utils/formatters'
 
 function DriverDashboard() {
   const navigate = useNavigate()
   const currentUser = useStore((s) => s.currentUser)
   const bookings = useStore((s) => s.bookings)
+  const parkingSlots = useStore((s) => s.parkingSlots)
   const getDriverAverageRating = useStore((s) => s.getDriverAverageRating)
 
-  const activeBookingCount = useMemo(
-    () =>
-      (bookings || []).filter(
-        (b) =>
-          b.driverId === currentUser?.id &&
-          [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.OVERSTAYING].includes(b.status)
-      ).length,
+  const mine = useMemo(
+    () => (bookings || []).filter((b) => b.driverId === currentUser?.id),
     [bookings, currentUser?.id]
   )
-
-  const hasOverstaying = useMemo(
+  const current = useMemo(
     () =>
-      (bookings || []).some(
-        (b) => b.driverId === currentUser?.id && b.status === BookingStatus.OVERSTAYING
+      mine.filter((b) =>
+        [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.OVERSTAYING].includes(b.status)
       ),
-    [bookings, currentUser?.id]
+    [mine]
   )
+  const hasOverstaying = current.some((b) => b.status === BookingStatus.OVERSTAYING)
+  const totalSpent = useMemo(() => sumBills(mine, parkingSlots), [mine, parkingSlots])
+  const avgRating = getDriverAverageRating(currentUser?.id)
 
   const menuCards = [
     {
@@ -49,7 +49,7 @@ function DriverDashboard() {
       title: 'My Bookings',
       subtitle: 'Your active bookings and OTPs',
       path: '/my-bookings',
-      badgeCount: activeBookingCount,
+      badgeCount: current.length,
       badgeClass: hasOverstaying ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white',
     },
     {
@@ -68,7 +68,7 @@ function DriverDashboard() {
   return (
     <div className="min-h-screen bg-cover bg-center bg-no-repeat relative" style={{ backgroundImage: "url('/images/bg.png')" }}>
       <div className="absolute inset-0 bg-gradient-to-br from-blue-950/10 via-sky-900/5 to-indigo-950/15 pointer-events-none" />
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 relative z-10">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 relative z-10">
         <button
           onClick={() => navigate('/main')}
           className="mb-5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/90 text-slate-700 border border-slate-200 hover:bg-white hover:border-slate-300 transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -79,50 +79,61 @@ function DriverDashboard() {
           Back
         </button>
 
-        <div className="mb-6">
-          <span className="inline-block text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-2">
-            Driver Hub
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Welcome, {currentUser?.name}
-          </h2>
-          <p className="text-slate-700 font-medium text-sm mt-1">
-            Find the perfect parking spot near you
-          </p>
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <span className="inline-block text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-2">
+              Driver Hub
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              Welcome, {currentUser?.name}
+            </h2>
+            <p className="text-slate-700 font-medium text-sm mt-1">
+              Find the perfect parking spot near you
+            </p>
+          </div>
+          <Link
+            to="/find-parking"
+            className="self-start sm:self-auto px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shadow-sm transition-all inline-flex items-center gap-2"
+          >
+            Find Parking
+          </Link>
         </div>
 
-        {/* Driver Rating Stat */}
-        <div className="mb-7">
-          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-5 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Average Rating</p>
-              <div className="mt-1 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-amber-400" viewBox="0 0 20 20" fill="currentColor">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-                <p className="text-2xl font-bold text-slate-900">{getDriverAverageRating(currentUser?.id)}</p>
-              </div>
-            </div>
-            <span className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full">
-              Driver Score
-            </span>
+        {/* Driver Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-7">
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p className="text-xs font-medium text-slate-500">Average rating</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
+              <span className="text-amber-400">★</span> {avgRating}
+            </p>
+            <p className="text-xs text-slate-400">Driver score</p>
+          </div>
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p className="text-xs font-medium text-slate-500">Current bookings</p>
+            <p className={`mt-1 text-2xl font-bold tabular-nums ${hasOverstaying ? 'text-red-600' : 'text-blue-600'}`}>
+              {current.length}
+            </p>
+          </div>
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p className="text-xs font-medium text-slate-500">Total spent</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{moneyShort(totalSpent)}</p>
           </div>
         </div>
 
         {/* Navigation Menu Cards */}
-        <div className="grid grid-cols-1 gap-3.5 max-w-xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {menuCards.map((card) => (
             <button
               key={card.path}
               onClick={() => navigate(card.path)}
-              className="group bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 px-5 sm:px-6 py-4 sm:py-5 w-full flex items-center gap-4 text-left shadow-sm hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="group bg-white/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 px-5 py-4 sm:py-5 w-full flex items-center gap-4 text-left shadow-sm hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <div className={`w-12 h-12 rounded-xl ring-1 flex items-center justify-center flex-shrink-0 ${card.iconBg}`}>
                 {card.icon}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="block font-semibold text-slate-900 text-base group-hover:text-blue-700 transition-colors">
+                  <span className="block font-semibold text-slate-900 text-base group-hover:text-blue-700 transition-colors truncate">
                     {card.title}
                   </span>
                   {card.badgeCount > 0 && (
@@ -133,7 +144,7 @@ function DriverDashboard() {
                     </span>
                   )}
                 </div>
-                <span className="block text-xs sm:text-sm text-slate-500 mt-0.5">
+                <span className="block text-xs sm:text-sm text-slate-500 mt-0.5 truncate">
                   {card.subtitle}
                 </span>
               </div>

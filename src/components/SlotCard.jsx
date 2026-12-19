@@ -1,23 +1,38 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../store/useStore'
 import { formatAvailability } from '../utils/availabilityFormatter'
-import { getSlotAvailabilityText, isSlotAvailableForBooking } from '../utils/slotAvailabilityManager'
 import { isParkingOpen, getRemainingOpenTime, formatCountdown } from '../utils/timeAvailability'
 import ParkingCategoryBadge from './ParkingCategoryBadge'
-import { getParkingCategory, getParkingCategoryMeta, getEvChargingLabel, getEvChargerTypeLabel } from '../utils/parkingCategories'
+import SlotPhotoGallery from './SlotPhotoGallery'
+import EditSlotDialog from './EditSlotDialog'
+import {
+  getParkingCategory,
+  getParkingCategoryMeta,
+  getEvChargingLabel,
+  getEvChargerTypeLabel,
+  isEvChargingSlot,
+} from '../utils/parkingCategories'
 
 function SlotCard({ slot, view, onBook, calculatedDistance }) {
   const { toggleSlotAvailability, removeEntireLocation } = useStore()
   const [countdown, setCountdown] = useState(null)
   const [removeError, setRemoveError] = useState(null)
+  const [showPhotos, setShowPhotos] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
+
   const isAvailable = slot.isAvailable
   const isFull = slot.availableSlots === 0
   const isOpen = isParkingOpen(slot)
+  const isEv = isEvChargingSlot(slot)
+  const evRate = isEv ? slot.evCharging?.hourlyRate ?? 0 : 0
   const categoryMeta = getParkingCategoryMeta(getParkingCategory(slot))
   const evChargingLabel = getEvChargingLabel(slot)
   const evChargerTypeLabel = getEvChargerTypeLabel(slot)
+  const photos = slot.photos ?? []
+  const pct = slot.totalSlots > 0 ? (slot.availableSlots / slot.totalSlots) * 100 : 0
 
-  // Update countdown every minute
   useEffect(() => {
     const updateCountdown = () => {
       const remaining = getRemainingOpenTime(slot)
@@ -25,18 +40,115 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
     }
 
     updateCountdown()
-    const interval = setInterval(updateCountdown, 60000) // Update every minute
-
+    const interval = setInterval(updateCountdown, 60000)
     return () => clearInterval(interval)
   }, [slot])
 
   const statusBadgeClass = isFull || !isAvailable
-    ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
+    ? 'bg-red-600 text-white'
     : !isOpen
-      ? 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
-      : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+      ? 'bg-slate-800 text-white'
+      : 'bg-emerald-600 text-white'
 
-  const statusLabel = isFull ? 'FULL' : !isAvailable ? 'CLOSED' : !isOpen ? 'CLOSED' : 'OPEN'
+  const statusLabel = isFull ? 'Full' : !isAvailable || !isOpen ? 'Closed' : 'Open'
+
+  const renderPhotoCover = () => (
+    <div className="relative aspect-[16/9] overflow-hidden bg-slate-100 rounded-t-2xl">
+      {photos[0] ? (
+        <button
+          type="button"
+          onClick={() => setShowPhotos(true)}
+          aria-label={`View ${photos.length} photos of ${slot.name}`}
+          className="group block h-full w-full"
+        >
+          <img
+            src={photos[0]}
+            alt={slot.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+            {photos.length} photos
+          </span>
+        </button>
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-800 text-white/80">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-9 w-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+      )}
+      <span className={`absolute left-2.5 top-2.5 text-[11px] px-2.5 py-1 rounded-full font-semibold shadow-sm ${statusBadgeClass}`}>
+        {statusLabel}
+      </span>
+    </div>
+  )
+
+  const renderBody = (showDistance) => (
+    <div className="p-4 flex-1 flex flex-col gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+        <div className="min-w-0">
+          <h3 className="font-bold text-slate-900 text-base truncate" title={slot.name}>{slot.name}</h3>
+          {slot.address && slot.address !== slot.name && (
+            <p className="truncate text-xs text-slate-500 mt-0.5">{slot.address}</p>
+          )}
+        </div>
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md">
+          <span className="text-amber-400">★</span> {Number(slot.ownerRating ?? 0) > 0 ? Number(slot.ownerRating).toFixed(1) : 'New'}
+        </span>
+      </div>
+
+      {showDistance && (
+        <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>{calculatedDistance || 'Distance unavailable'}</span>
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ParkingCategoryBadge slot={slot} />
+        <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+          {formatAvailability(slot.availability)}
+        </span>
+        {evChargingLabel && evChargerTypeLabel && (
+          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-medium">
+            {evChargerTypeLabel}
+          </span>
+        )}
+      </div>
+
+      {!isOpen && !isFull && countdown && isAvailable && (
+        <p className="text-xs font-semibold text-amber-700">{countdown}</p>
+      )}
+
+      <div>
+        <div className="mb-1.5 flex items-center justify-between text-xs">
+          <span className={`font-semibold ${isFull ? 'text-red-600' : 'text-slate-800'}`}>
+            {isFull ? 'Fully Booked' : `${slot.availableSlots} slot${slot.availableSlots === 1 ? '' : 's'} available`}
+          </span>
+          <span className="text-slate-500">{slot.totalSlots} total</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div
+            className={`h-full rounded-full transition-all ${isFull ? 'bg-red-500' : 'bg-emerald-500'}`}
+            style={{ width: `${isFull ? 100 : pct}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="mt-auto flex items-baseline gap-1 pt-1">
+        <span className="text-2xl font-extrabold text-slate-900 tabular-nums">₹{slot.price}</span>
+        <span className="text-sm text-slate-500">/hr</span>
+        {isEv && evRate > 0 && (
+          <span className="ml-1 text-xs font-semibold text-emerald-700 tabular-nums">+ ₹{evRate}/hr charging</span>
+        )}
+      </div>
+    </div>
+  )
 
   if (view === 'driver') {
     const isTimeClosed = !isOpen && !isFull
@@ -44,125 +156,39 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
     const isDisabled = isFull || isTimeClosed || isOwnerClosed
 
     return (
-      <div className={`bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-slate-200/90 border-l-4 ${categoryMeta.accentClass} p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5`}>
-        <div>
-          {/* Top Row: Slot Name + Status Badge */}
-          <div className="flex items-start justify-between gap-3 mb-2.5">
-            <h3 className="font-bold text-slate-900 text-base sm:text-lg leading-snug">{slot.name}</h3>
-            <span className={`text-[11px] px-2.5 py-1 rounded-full font-semibold tracking-wide flex-shrink-0 ${statusBadgeClass}`}>
-              {statusLabel}
-            </span>
-          </div>
-
-          {/* Second Row: Distance + Rating */}
-          <div className="flex flex-wrap items-center gap-3 mb-3.5 text-xs sm:text-sm text-slate-600">
-            <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-lg">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span className="font-medium text-slate-700">{calculatedDistance || 'Distance unavailable'}</span>
-            </div>
-            <div className="inline-flex items-center gap-1 bg-amber-50/80 border border-amber-200/80 px-2.5 py-1 rounded-lg">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
-              <span className="font-semibold text-slate-800">{Number(slot.ownerRating ?? 0).toFixed(1)}</span>
-            </div>
-          </div>
-
-          {/* Category + Availability Badges */}
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <ParkingCategoryBadge slot={slot} />
-            <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 font-medium">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>{formatAvailability(slot.availability)}</span>
-            </span>
-          </div>
-
-          {evChargingLabel && (
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              {evChargerTypeLabel && (
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-medium">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                  {evChargerTypeLabel}
-                </span>
-              )}
-              <span className="text-xs text-emerald-700 font-semibold">{evChargingLabel}</span>
-            </div>
-          )}
-
-          {/* Countdown when closed due to time (not owner-closed) */}
-          {isTimeClosed && countdown && !isOwnerClosed && (
-            <div className="mb-3">
-              <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>{countdown}</span>
-              </span>
-            </div>
-          )}
-
-          {/* Slot Availability */}
-          <div className="mb-4 text-xs sm:text-sm">
-            {isFull ? (
-              <span className="text-red-600 font-semibold">Fully Booked / {slot.totalSlots} total</span>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className="text-emerald-700 font-semibold">{slot.availableSlots}</span>
-                <span className="text-slate-500">slots available / {slot.totalSlots} total</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Bottom Row: Price + Book Button */}
-        <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-3">
-          <div className="text-2xl font-bold text-slate-900">
-            <span className="text-blue-600">₹</span>
-            {slot.price}
-            <span className="text-xs font-medium text-slate-500 ml-0.5">/hr</span>
-          </div>
+      <article className={`bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-slate-200/90 border-l-4 ${categoryMeta.accentClass} flex flex-col overflow-hidden transition-all duration-200 hover:shadow-md hover:-translate-y-0.5`}>
+        {renderPhotoCover()}
+        {renderBody(true)}
+        <div className="px-4 pb-4">
           <button
             disabled={isDisabled}
             onClick={() => !isDisabled && onBook?.(slot)}
-            className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            className={`w-full py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
               isDisabled
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                : 'bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:shadow active:scale-95'
+                : 'bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:scale-[0.99]'
             }`}
           >
-            {!isDisabled && (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            )}
-            {isFull ? 'Unavailable' : isOwnerClosed ? 'Closed' : isTimeClosed ? 'Closed' : 'Book Now'}
+            {isFull ? 'Unavailable' : isOwnerClosed || isTimeClosed ? 'Closed' : 'Book Now'}
           </button>
         </div>
-      </div>
+        {showPhotos && (
+          <SlotPhotoGallery photos={photos} title={slot.name} onClose={() => setShowPhotos(false)} />
+        )}
+      </article>
     )
   }
 
-  // Owner view (matching Find Parking design, without Edit/Delete)
-  const isTimeClosed = !isOpen && !isFull
-  const isOwnerClosed = !isAvailable
-  const isDisabled = isFull || isTimeClosed
-  const is247 = slot.availability?.type === '24/7'
+  // Owner view
   const hasBookedSlots = slot.availableSlots !== slot.totalSlots
 
   const handleToggleAvailability = async () => {
     await toggleSlotAvailability(slot.id)
   }
 
-  const handleRemoveLocation = async () => {
+  const handleRemoveLocation = () => {
     setRemoveError(null)
+    setConfirmRemove(false)
     const result = removeEntireLocation(slot.id)
     if (!result.success) {
       setRemoveError(result.message || 'Failed to remove location')
@@ -170,129 +196,94 @@ function SlotCard({ slot, view, onBook, calculatedDistance }) {
   }
 
   return (
-    <div className={`bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-slate-200/90 border-l-4 ${categoryMeta.accentClass} p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5`}>
-      <div>
-        {/* Top Row: Slot Name + Status Badge */}
-        <div className="flex items-start justify-between gap-3 mb-2.5">
-          <h3 className="font-bold text-slate-900 text-base sm:text-lg leading-snug">{slot.name}</h3>
-          <span className={`text-[11px] px-2.5 py-1 rounded-full font-semibold tracking-wide flex-shrink-0 ${statusBadgeClass}`}>
-            {statusLabel}
-          </span>
-        </div>
+    <article className={`bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-slate-200/90 border-l-4 ${categoryMeta.accentClass} flex flex-col overflow-hidden`}>
+      {renderPhotoCover()}
+      {renderBody(false)}
 
-        {/* Second Row: Rating */}
-        <div className="flex items-center gap-3 mb-3.5">
-          <div className="inline-flex items-center gap-1 bg-amber-50/80 border border-amber-200/80 px-2.5 py-1 rounded-lg text-xs sm:text-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-            </svg>
-            <span className="font-semibold text-slate-800">{Number(slot.ownerRating ?? 0).toFixed(1)}</span>
-          </div>
-        </div>
-
-        {/* Category + Availability Badges */}
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <ParkingCategoryBadge slot={slot} />
-          <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 font-medium">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{formatAvailability(slot.availability)}</span>
-          </span>
-        </div>
-
-        {evChargingLabel && (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            {evChargerTypeLabel && (
-              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-                {evChargerTypeLabel}
-              </span>
-            )}
-            <span className="text-xs text-emerald-700 font-semibold">{evChargingLabel}</span>
-          </div>
-        )}
-
-        {/* Countdown when closed due to time (not owner-closed) */}
-        {isTimeClosed && countdown && !isOwnerClosed && (
-          <div className="mb-3">
-            <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-medium">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>{countdown}</span>
-            </span>
-          </div>
-        )}
-
-        {/* Slot Availability */}
-        <div className="mb-4 text-xs sm:text-sm">
-          {isFull ? (
-            <span className="text-red-600 font-semibold">Fully Booked / {slot.totalSlots} total</span>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="text-emerald-700 font-semibold">{slot.availableSlots}</span>
-              <span className="text-slate-500">slots available / {slot.totalSlots} total</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom Row: Price + Toggle Button + Remove Button */}
-      <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-        <div className="text-2xl font-bold text-slate-900">
-          <span className="text-blue-600">₹</span>
-          {slot.price}
-          <span className="text-xs font-medium text-slate-500 ml-0.5">/hr</span>
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="space-y-2 px-4 pb-4">
+        <div className="grid grid-cols-3 gap-2">
           <button
+            type="button"
             onClick={handleToggleAvailability}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all duration-200 inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 ${
+            aria-label={isAvailable ? `Close ${slot.name} to new bookings` : `Open ${slot.name} for bookings`}
+            className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
               isAvailable
-                ? 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500'
-                : 'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500'
+                ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                : 'bg-blue-600 text-white hover:bg-blue-700'
             }`}
           >
-            {isAvailable ? (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-              </svg>
-            )}
             {isAvailable ? 'Close' : 'Open'}
           </button>
           <button
-            onClick={handleRemoveLocation}
-            disabled={hasBookedSlots}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
-              hasBookedSlots
-                ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white hover:border-red-600'
-            }`}
-            title={hasBookedSlots ? 'Cannot remove location with booked slots' : 'Remove location'}
+            type="button"
+            onClick={() => setEditing(true)}
+            className="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmRemove(true)}
+            disabled={hasBookedSlots}
+            title={hasBookedSlots ? 'Cannot remove location with booked slots' : 'Remove location'}
+            className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+              hasBookedSlots
+                ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
+                : 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white'
+            }`}
+          >
             Remove
           </button>
         </div>
+
+        {hasBookedSlots && (
+          <p className="text-xs text-slate-500">Remove is available once every slot is free.</p>
+        )}
+        {removeError && (
+          <div className="text-xs text-red-600 font-medium">{removeError}</div>
+        )}
       </div>
 
-      {/* Remove error message */}
-      {removeError && (
-        <div className="mt-3 text-xs text-red-600 font-medium">
-          {removeError}
-        </div>
+      <EditSlotDialog slot={slot} open={editing} onClose={() => setEditing(false)} />
+
+      {confirmRemove && createPortal(
+        <div
+          className="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmRemove(false)}
+        >
+          <div
+            className="my-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-slate-900">Remove this space?</h3>
+            <p className="mt-1.5 text-sm text-slate-600">
+              &ldquo;{slot.name}&rdquo; will be taken off EzPark. Past bookings stay in your history.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmRemove(false)}
+                className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                Keep space
+              </button>
+              <button
+                type="button"
+                onClick={handleRemoveLocation}
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Remove space
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
-    </div>
+
+      {showPhotos && (
+        <SlotPhotoGallery photos={photos} title={slot.name} onClose={() => setShowPhotos(false)} />
+      )}
+    </article>
   )
 }
 

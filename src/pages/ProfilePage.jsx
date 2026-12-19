@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore'
 import { userDatabase } from '../utils/userDatabase'
+import { normalizeVehicle, prettyVehicle } from '../utils/formatters'
 
 /* ── tiny icon helpers ─────────────────────────────────────────── */
 const EyeIcon = () => (
@@ -30,6 +33,12 @@ const XIcon = () => (
   </svg>
 )
 
+const VEHICLE_STEPS = [
+  'Verifying vehicle number',
+  'Validating registration format',
+  'Saving to your profile',
+]
+
 /* ── helpers ───────────────────────────────────────────────────── */
 function InfoRow({ label, children }) {
   return (
@@ -52,7 +61,8 @@ function StatusBadge({ type, message }) {
 
 /* ── component ─────────────────────────────────────────────────── */
 function ProfilePage() {
-  const { currentUser, isLoggedIn } = useStore()
+  const navigate = useNavigate()
+  const { currentUser, isLoggedIn, updateCurrentUser, logout, resetDemoData } = useStore()
 
   const [displayUser, setDisplayUser] = useState(null)
 
@@ -73,6 +83,13 @@ function ProfilePage() {
   const [showStoredPassword, setShowStoredPassword] = useState(false)
   const [passwordStatus, setPasswordStatus] = useState(null)
   const [savingPassword, setSavingPassword] = useState(false)
+
+  // ── vehicles & demo reset state ──
+  const [vehicleInput, setVehicleInput] = useState('')
+  const [vehicleError, setVehicleError] = useState(null)
+  const [vehicleProcessing, setVehicleProcessing] = useState(false)
+  const [vehicleStep, setVehicleStep] = useState(0)
+  const [confirmReset, setConfirmReset] = useState(false)
 
   useEffect(() => {
     const load = async () => {
@@ -107,10 +124,7 @@ function ProfilePage() {
     setSavingName(false)
 
     if (result.success) {
-      // Sync localStorage currentUser
-      const updated = { ...currentUser, name: trimmed, username: trimmed }
-      localStorage.setItem('currentUser', JSON.stringify(updated))
-      useStore.setState({ currentUser: updated })
+      updateCurrentUser({ name: trimmed, username: trimmed })
       setDisplayUser(result.user)
       setEditingName(false)
       setNameStatus({ type: 'success', message: 'Name updated successfully!' })
@@ -147,9 +161,7 @@ function ProfilePage() {
     setSavingPassword(false)
 
     if (result.success) {
-      const updated = { ...currentUser, password: newPasswordInput }
-      localStorage.setItem('currentUser', JSON.stringify(updated))
-      useStore.setState({ currentUser: updated })
+      updateCurrentUser({ password: newPasswordInput })
       setDisplayUser(result.user)
       setEditingPassword(false)
       setCurrentPasswordInput('')
@@ -170,6 +182,41 @@ function ProfilePage() {
     setPasswordStatus(null)
   }
 
+  const saveVehicles = async (vehicles) => {
+    const result = await userDatabase.updateUser(displayUser.id, { vehicles })
+    if (result.success) {
+      updateCurrentUser({ vehicles })
+      setDisplayUser(result.user)
+    }
+  }
+
+  const handleAddVehicle = async (e) => {
+    e.preventDefault()
+    if (vehicleProcessing) return
+    const v = normalizeVehicle(vehicleInput)
+    const existing = displayUser.vehicles ?? []
+    if (v.length < 6) {
+      setVehicleError('Enter a valid vehicle number, for example TN 09 AB 1234.')
+      return
+    }
+    if (existing.includes(v)) {
+      setVehicleError('That vehicle is already saved.')
+      return
+    }
+    setVehicleError(null)
+    setVehicleProcessing(true)
+    setVehicleStep(0)
+    VEHICLE_STEPS.forEach((_, i) => {
+      setTimeout(() => setVehicleStep(i + 1), (i + 1) * 600)
+    })
+    setTimeout(async () => {
+      setVehicleInput('')
+      await saveVehicles([...existing, v])
+      setVehicleProcessing(false)
+      setVehicleStep(0)
+    }, VEHICLE_STEPS.length * 600 + 300)
+  }
+
   /* ── avatar initials ───────────────────────────────────────── */
   const initials = (displayUser.name || '?')
     .split(' ')
@@ -179,8 +226,9 @@ function ProfilePage() {
     .slice(0, 2)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-10 px-4">
-      <div className="max-w-xl mx-auto space-y-6">
+    <div className="min-h-screen bg-cover bg-center bg-no-repeat relative" style={{ backgroundImage: "url('/images/bg.png')" }}>
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-950/10 via-sky-900/5 to-indigo-950/15 pointer-events-none" />
+      <div className="max-w-xl mx-auto px-4 py-10 space-y-6 relative z-10">
 
         {/* ── Header card ─────────────────────────────────────── */}
         <div className="bg-white rounded-2xl shadow-md p-6 flex items-center gap-5">
@@ -343,6 +391,77 @@ function ProfilePage() {
           )}
         </div>
 
+        {/* ── My Vehicles card ────────────────────────────────── */}
+        <div className="bg-white rounded-2xl shadow-md p-6">
+          <h2 className="text-base font-semibold text-gray-700 mb-1">My Vehicles</h2>
+          <p className="text-xs text-gray-500 mb-3">Saved vehicles can be picked in one tap when you book.</p>
+          {(displayUser.vehicles ?? []).length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-3">
+              {(displayUser.vehicles ?? []).map((v) => (
+                <span
+                  key={v}
+                  className="inline-flex items-center gap-2 rounded-full bg-slate-100 py-1.5 pl-3 pr-2 text-xs font-semibold text-slate-800"
+                >
+                  <span className="font-mono">{prettyVehicle(v)}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${prettyVehicle(v)}`}
+                    onClick={() => saveVehicles((displayUser.vehicles ?? []).filter((x) => x !== v))}
+                    className="rounded-full p-0.5 text-slate-400 hover:bg-white hover:text-red-600 transition-colors"
+                  >
+                    <XIcon />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <form onSubmit={handleAddVehicle} className="flex gap-2">
+            <input
+              type="text"
+              value={vehicleInput}
+              onChange={(e) => {
+                setVehicleInput(e.target.value.toUpperCase())
+                setVehicleError(null)
+              }}
+              placeholder="TN 09 AB 1234"
+              aria-label="Vehicle number"
+              maxLength={14}
+              disabled={vehicleProcessing}
+              className="flex-1 border border-gray-300 rounded-xl px-4 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-400"
+            />
+            <button
+              type="submit"
+              disabled={vehicleProcessing}
+              className="px-4 py-2 border border-gray-300 bg-white text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {vehicleProcessing ? 'Adding…' : '+ Add'}
+            </button>
+          </form>
+          {vehicleProcessing && (
+            <div className="mt-3 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-3">
+              <div className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin" />
+              <div className="flex-1">
+                <p className="text-xs font-semibold text-blue-800">
+                  {VEHICLE_STEPS[Math.min(vehicleStep, VEHICLE_STEPS.length - 1)]}…
+                </p>
+                <div className="mt-1.5 flex flex-col gap-0.5">
+                  {VEHICLE_STEPS.map((s, i) => (
+                    <p
+                      key={s}
+                      className={`text-[11px] ${
+                        i < vehicleStep ? 'text-emerald-600' : i === vehicleStep ? 'text-blue-700 font-medium' : 'text-slate-300'
+                      }`}
+                    >
+                      {i < vehicleStep ? '✓' : '•'} {s}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          {vehicleError && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{vehicleError}</p>}
+        </div>
+
         {/* ── Read-only details card ───────────────────────────── */}
         <div className="bg-white rounded-2xl shadow-md p-6">
           <h2 className="text-base font-semibold text-gray-700 mb-4">Account Details</h2>
@@ -374,6 +493,70 @@ function ProfilePage() {
             </p>
           </div>
         </div>
+
+        {/* ── Demo Data & Logout card ───────────────────────────── */}
+        <div className="bg-white rounded-2xl shadow-md p-6">
+          <h2 className="text-base font-semibold text-gray-700 mb-1">Demo data</h2>
+          <p className="text-xs text-gray-500 mb-4">
+            EzPark is a demo. Everything is stored in this browser only. Resetting clears all bookings, listings and accounts and restores the sample profiles.
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-600 hover:text-white transition-colors"
+            >
+              Reset demo data
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                logout()
+                navigate('/login')
+              }}
+              className="px-4 py-2 rounded-xl border border-gray-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+
+        {confirmReset && createPortal(
+          <div
+            className="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm"
+            onClick={() => setConfirmReset(false)}
+          >
+            <div
+              className="my-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-lg font-bold text-slate-900">Reset all demo data?</h3>
+              <p className="mt-1.5 text-sm text-slate-600">
+                This removes every booking, listing, notification and account saved in this browser, signs you out, and restores the sample profiles and listings.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+                >
+                  Keep my data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmReset(false)
+                    resetDemoData().then(() => navigate('/login'))
+                  }}
+                  className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                >
+                  Reset everything
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       </div>
     </div>

@@ -165,3 +165,12 @@ export function calculatePaymentBreakdown(booking, slot) {
 export function formatPaymentAmount(amount) {
   return `₹${Math.abs(amount).toFixed(2)}`
 }
+
+/**
+ * Sum of final bills for completed bookings, using the same calculator as the invoice.
+ */
+export function sumBills(bookings, slots, sinceMs = 0) {
+  return (bookings || [])
+    .filter((b) => b.status === 'COMPLETED' && new Date(b.endTime ?? 0).getTime() >= sinceMs)
+    .reduce((sum, b) => sum + calculatePaymentBreakdown(b, (slots || []).find((s) => s.id === b.slotId)).total, 0)
+}

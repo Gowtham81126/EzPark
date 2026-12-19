@@ -5,14 +5,16 @@ import ParkingCategoryBadge from './ParkingCategoryBadge'
 import { userDatabase } from '../utils/userDatabase'
 import { useStore } from '../store/useStore'
 import { getEvChargingLabel, getEvChargerTypeLabel } from '../utils/parkingCategories'
+import { PAYMENT_LABELS, formatDateTime, formatDuration, prettyVehicle } from '../utils/formatters'
 
-function InvoiceScreen({ booking, breakdown, onClose, onContinue, userType }) {
+function InvoiceScreen({ booking, breakdown, onClose, onContinue, userType, continueLabel }) {
   const navigate = useNavigate()
   const [otherUser, setOtherUser] = useState(null)
   const parkingSlots = useStore((s) => s.parkingSlots)
   const slot = booking ? parkingSlots.find((s) => s.id === booking.slotId) : null
   const evChargingLabel = slot ? getEvChargingLabel(slot) : null
   const evChargerTypeLabel = slot ? getEvChargerTypeLabel(slot) : null
+  const method = PAYMENT_LABELS[booking?.paymentMethod ?? 'upi']
 
   useEffect(() => {
     const fetchOtherUser = async () => {
@@ -43,108 +45,120 @@ function InvoiceScreen({ booking, breakdown, onClose, onContinue, userType }) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl mx-auto">
+    <div className="print-area bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl mx-auto">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-4 mb-5">
+      <div className="bg-gradient-to-br from-blue-600 to-indigo-800 px-6 py-5 text-white rounded-t-2xl">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">Parking Invoice</h2>
-            <p className="text-xs text-slate-500 mt-1 font-mono">Booking ID: {booking.id}</p>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-100">EzPark receipt</p>
+            <h2 className="mt-1 truncate text-xl font-bold">{slot?.name ?? 'Parking session'}</h2>
+            <p className="text-xs text-blue-100/80 mt-0.5 font-mono">Booking ID: {booking.id}</p>
           </div>
-          <div className="text-right">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Status</p>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 mt-1">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/15 text-white">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-              COMPLETED
+              Completed
             </span>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close receipt"
+                className="no-print w-8 h-8 rounded-lg text-white/80 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Responsive Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-        {/* Other Party Details */}
+      <div className="p-5 sm:p-6 space-y-5">
         {otherUser && (
-          <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-blue-800 mb-3">
-              {userType === 'owner' ? 'Driver Details' : 'Owner Details'}
-            </h3>
-            <div className="text-xs space-y-2.5">
-              <div>
-                <p className="text-blue-600">Name</p>
-                <p className="font-semibold text-slate-900 text-sm mt-0.5">{otherUser.name || 'N/A'}</p>
-              </div>
-              <div>
-                <p className="text-blue-600">Phone</p>
-                <p className="font-semibold text-slate-900 text-sm mt-0.5">{otherUser.phoneNumber || 'N/A'}</p>
-              </div>
+          <div className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+            <div>
+              <p className="text-xs font-medium text-slate-500">{userType === 'owner' ? 'Driver' : 'Owner'}</p>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5">{otherUser.name || 'N/A'}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Phone</p>
+              <p className="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">+91 {otherUser.phoneNumber || 'N/A'}</p>
             </div>
           </div>
         )}
 
-        {/* Booking Details */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-3">Session Details</h3>
-          <div className="text-xs space-y-2">
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <p className="text-xs font-medium text-slate-500">Start</p>
+            <p className="font-semibold text-slate-900 mt-0.5">{formatDateTime(booking.startTime)}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">End</p>
+            <p className="font-semibold text-slate-900 mt-0.5">{formatDateTime(booking.endTime)}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Booked duration</p>
+            <p className="font-semibold text-slate-900 mt-0.5">{formatDuration(booking.durationMinutes)}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Slots</p>
+            <p className="font-semibold text-slate-900 mt-0.5">{booking.slotCount || 1}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Category</p>
+            <ParkingCategoryBadge category={booking.parkingCategory} slot={slot} className="mt-1" />
+          </div>
+          {booking.vehicleNumber && (
             <div>
-              <p className="text-slate-500">Start</p>
-              <p className="font-medium text-slate-900 mt-0.5">
-                {booking.startTime ? new Date(booking.startTime).toLocaleString() : 'N/A'}
+              <p className="text-xs font-medium text-slate-500">Vehicle</p>
+              <p className="font-mono font-semibold text-slate-900 mt-0.5">{prettyVehicle(booking.vehicleNumber)}</p>
+            </div>
+          )}
+          {evChargingLabel && (
+            <div>
+              <p className="text-xs font-medium text-slate-500">EV charging</p>
+              <p className="font-semibold text-emerald-700 text-xs mt-1">
+                {evChargerTypeLabel ? `${evChargerTypeLabel}, ` : ''}{evChargingLabel}
               </p>
             </div>
-            <div>
-              <p className="text-slate-500">End</p>
-              <p className="font-medium text-slate-900 mt-0.5">
-                {booking.endTime ? new Date(booking.endTime).toLocaleString() : 'N/A'}
-              </p>
-            </div>
-            <div>
-              <p className="text-slate-500">Duration</p>
-              <p className="font-medium text-slate-900 mt-0.5">{booking.durationMinutes} min</p>
-            </div>
-            <div>
-              <p className="text-slate-500">Category</p>
-              <ParkingCategoryBadge category={booking.parkingCategory} className="mt-1" />
-            </div>
-            {evChargingLabel && (
-              <div>
-                <p className="text-slate-500">EV Charging</p>
-                <div className="mt-1 space-y-1">
-                  {evChargerTypeLabel && (
-                    <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                      </svg>
-                      {evChargerTypeLabel}
-                    </span>
-                  )}
-                  <p className="font-semibold text-emerald-700 text-xs">{evChargingLabel}</p>
-                </div>
-              </div>
-            )}
-            <div>
-              <p className="text-slate-500">Slot ID</p>
-              <p className="font-medium text-slate-900 font-mono mt-0.5">{booking.slotId}</p>
-            </div>
+          )}
+          <div>
+            <p className="text-xs font-medium text-slate-500">Payment</p>
+            <p className="font-semibold text-slate-900 mt-0.5">
+              {booking.paymentMethod === 'cash' ? 'Paid at exit' : `Paid via ${method}`}
+              <span className="ml-1 text-xs font-normal text-slate-500">(simulated)</span>
+            </p>
           </div>
         </div>
 
-        {/* Payment Breakdown */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2">
-          <PaymentBreakdown breakdown={breakdown} />
-        </div>
-      </div>
+        <PaymentBreakdown breakdown={breakdown} />
 
-      {/* Actions */}
-      <div className="flex gap-3">
-        <button
-          onClick={handleContinue}
-          className="w-full py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-semibold text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          Continue to Dashboard
-        </button>
+        {/* Actions */}
+        <div className="no-print flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors font-semibold text-sm inline-flex items-center justify-center gap-2"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Print receipt
+          </button>
+          {(onContinue || !onClose) && (
+            <button
+              type="button"
+              onClick={handleContinue}
+              className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-semibold text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              {continueLabel || 'Continue to Dashboard'}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

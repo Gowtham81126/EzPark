@@ -3,17 +3,26 @@ import { useNavigate } from 'react-router-dom'
 import { userDatabase } from '../utils/userDatabase'
 import { useStore } from '../store/useStore'
 
+const AADHAAR_STEPS = [
+  'Verifying Aadhaar number',
+  'Checking UIDAI records',
+  'Creating your account',
+]
+
 function SignupPage() {
   const [formData, setFormData] = useState({
     name: '',
     gender: '',
     phoneNumber: '',
     password: '',
-    dateOfBirth: ''
+    dateOfBirth: '',
+    aadhaarNumber: ''
   })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [verifying, setVerifying] = useState(false)
+  const [verifyStep, setVerifyStep] = useState(0)
   const navigate = useNavigate()
   const login = useStore((s) => s.login)
 
@@ -35,11 +44,18 @@ function SignupPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    if (verifying) return
 
     // Validate all fields
     if (!formData.name.trim() || !formData.gender || !formData.phoneNumber.trim() ||
-        !formData.password.trim() || !formData.dateOfBirth) {
+        !formData.password.trim() || !formData.dateOfBirth || !formData.aadhaarNumber.trim()) {
       setError('Please fill in all fields')
+      return
+    }
+
+    // Validate Aadhaar number (12 digits)
+    if (!/^[0-9]{12}$/.test(formData.aadhaarNumber.trim())) {
+      setError('Aadhaar number must be exactly 12 digits')
       return
     }
 
@@ -71,13 +87,24 @@ function SignupPage() {
       return
     }
 
+    // Simulate Aadhaar verification before creating the account
+    setVerifying(true)
+    setVerifyStep(0)
+    AADHAAR_STEPS.forEach((_, i) => {
+      setTimeout(() => setVerifyStep(i + 1), (i + 1) * 700)
+    })
+    await new Promise((resolve) => setTimeout(resolve, AADHAAR_STEPS.length * 700 + 300))
+    setVerifying(false)
+    setVerifyStep(0)
+
     // Save user to database
     const result = await userDatabase.addUser({
       name: formData.name.trim(),
       gender: formData.gender,
       phoneNumber: formData.phoneNumber.trim(),
       password: formData.password,
-      dateOfBirth: formData.dateOfBirth
+      dateOfBirth: formData.dateOfBirth,
+      aadhaarNumber: formData.aadhaarNumber.trim()
     })
 
     if (result.success) {
@@ -104,7 +131,7 @@ function SignupPage() {
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-2">
-            <img src="/images/logo.svg" alt="EzPark" className="h-12 w-auto" />
+            <img src="/images/logo.svg" alt="EzPark" className="h-12 w-auto translate-y-1" />
             <h1 className="text-4xl font-bold text-gray-800">EzPark</h1>
           </div>
           <p className="text-gray-500">Find and book parking spots instantly</p>
@@ -222,18 +249,58 @@ function SignupPage() {
             />
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Aadhaar Card Number <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="aadhaarNumber"
+              value={formData.aadhaarNumber}
+              onChange={(e) => setFormData({ ...formData, aadhaarNumber: e.target.value.replace(/[^0-9]/g, '').slice(0, 12) })}
+              placeholder="Enter 12-digit Aadhaar number"
+              inputMode="numeric"
+              maxLength={12}
+              disabled={verifying}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm disabled:bg-gray-50"
+            />
+          </div>
+
+          {verifying && (
+            <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3.5">
+              <div className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin" />
+              <div className="flex-1">
+                <p className="text-xs font-semibold text-blue-800">
+                  {AADHAAR_STEPS[Math.min(verifyStep, AADHAAR_STEPS.length - 1)]}…
+                </p>
+                <div className="mt-1.5 flex flex-col gap-0.5">
+                  {AADHAAR_STEPS.map((s, i) => (
+                    <p
+                      key={s}
+                      className={`text-[11px] ${
+                        i < verifyStep ? 'text-emerald-600' : i === verifyStep ? 'text-blue-700 font-medium' : 'text-slate-300'
+                      }`}
+                    >
+                      {i < verifyStep ? '✓' : '•'} {s}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={!formData.name.trim() || !formData.gender || !formData.phoneNumber.trim() ||
-                     !formData.password.trim() || !formData.dateOfBirth || success}
+            disabled={verifying || !formData.name.trim() || !formData.gender || !formData.phoneNumber.trim() ||
+                     !formData.password.trim() || !formData.dateOfBirth || formData.aadhaarNumber.trim().length !== 12 || success}
             className={`w-full py-3 rounded-lg text-sm font-semibold transition-all ${
-              formData.name.trim() && formData.gender && formData.phoneNumber.trim() &&
-              formData.password.trim() && formData.dateOfBirth && !success
+              !verifying && formData.name.trim() && formData.gender && formData.phoneNumber.trim() &&
+              formData.password.trim() && formData.dateOfBirth && formData.aadhaarNumber.trim().length === 12 && !success
                 ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
           >
-            {success ? 'Signup Successful!' : 'Sign Up'}
+            {verifying ? 'Verifying…' : success ? 'Signup Successful!' : 'Sign Up'}
           </button>
 
           <div className="text-center">

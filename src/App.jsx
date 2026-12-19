@@ -4,6 +4,7 @@ import { useStore, BookingStatus } from './store/useStore'
 import { userDatabase } from './utils/userDatabase'
 import Navbar from './components/Navbar'
 import NotificationToast from './components/NotificationToast'
+import CompletionFlow from './components/CompletionFlow'
 import ErrorBoundary from './components/ErrorBoundary'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
@@ -22,6 +23,7 @@ import OwnerConfirmedPage from './pages/OwnerConfirmedPage'
 import OwnerActivePage from './pages/OwnerActivePage'
 import OwnerLocationsPage from './pages/OwnerLocationsPage'
 import OwnerDashboard from './pages/OwnerDashboard'
+import NotificationsPage from './pages/NotificationsPage'
 
 function App() {
   const location = useLocation()
@@ -32,10 +34,10 @@ function App() {
   const isLoggedIn = useStore((s) => s.isLoggedIn)
   const currentUser = useStore((s) => s.currentUser)
   const bookings = useStore((s) => s.bookings)
+  const bootstrap = useStore((s) => s.bootstrap)
   const checkBookingTimeEvents = useStore((state) => state.checkBookingTimeEvents)
   const startGPSTracking = useStore((s) => s.startGPSTracking)
   const stopGPSTracking = useStore((s) => s.stopGPSTracking)
-  const initializeAuth = useStore((s) => s.initializeAuth)
   const initializeBookings = useStore((s) => s.initializeBookings)
   const initializeParkingSlots = useStore((s) => s.initializeParkingSlots)
   const initializeDriverLocation = useStore((s) => s.initializeDriverLocation)
@@ -43,18 +45,8 @@ function App() {
 
   // Initialize app data on load
   useEffect(() => {
-    const initializeApp = async () => {
-      initializeAuth()
-      await userDatabase.ensureSampleUsers()
-      await userDatabase.ensureSampleParkingSlots()
-      initializeBookings()
-      initializeParkingSlots()
-      initializeDriverLocation()
-      initializeNotifications()
-    }
-
-    initializeApp()
-  }, [])
+    bootstrap()
+  }, [bootstrap])
 
   // Check if current user is a driver with confirmed bookings
   const driverConfirmedBookingId = useMemo(() => {
@@ -88,32 +80,20 @@ function App() {
     return () => clearInterval(interval)
   }, [checkBookingTimeEvents])
 
-  // Listen for localStorage changes from other tabs (multi-tab sync)
+  // Listen for localStorage changes from other tabs (multi-tab sync without overwriting per-tab auth)
   useEffect(() => {
     const handleStorageChange = (e) => {
-      const { key, newValue } = e
-      
-      // Reload auth state if login/logout changed in another tab
-      if (key === 'isLoggedIn' || key === 'currentUser') {
-        initializeAuth()
-      }
-      
-      // Reload bookings if they changed in another tab
+      const { key } = e
+
       if (key === 'parkeasy_bookings') {
         initializeBookings()
       }
-      
-      // Reload parking slots if they changed in another tab
       if (key === 'parkeasy_parking_slots') {
         initializeParkingSlots()
       }
-      
-      // Reload driver location if it changed in another tab
       if (key === 'parkeasy_driver_location') {
         initializeDriverLocation()
       }
-
-      // Reload notifications if they changed in another tab
       if (key === 'parkeasy_notifications') {
         initializeNotifications()
       }
@@ -121,13 +101,15 @@ function App() {
 
     window.addEventListener('storage', handleStorageChange)
     return () => window.removeEventListener('storage', handleStorageChange)
-  }, [initializeAuth, initializeBookings, initializeParkingSlots, initializeDriverLocation, initializeNotifications])
+  }, [initializeBookings, initializeParkingSlots, initializeDriverLocation, initializeNotifications])
+
+  const showChrome = isLoggedIn && !hideNavbar
 
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-gray-50">
-        {isLoggedIn && !hideNavbar && <Navbar />}
-        {isLoggedIn && !hideNavbar && <NotificationToast />}
+        {showChrome && <Navbar />}
+        {showChrome && <NotificationToast />}
         <Routes>
           <Route
             path="/"
@@ -191,7 +173,12 @@ function App() {
             path="/owner"
             element={isLoggedIn ? <ErrorBoundary><OwnerDashboard /></ErrorBoundary> : <Navigate to="/" />}
           />
+          <Route
+            path="/notifications"
+            element={isLoggedIn ? <ErrorBoundary><NotificationsPage /></ErrorBoundary> : <Navigate to="/" />}
+          />
         </Routes>
+        {showChrome && <CompletionFlow />}
       </div>
     </ErrorBoundary>
   )

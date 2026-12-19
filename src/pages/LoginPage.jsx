@@ -77,7 +77,7 @@ function LoginPage() {
                   }}
                   className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
                 >
-                  Profile {index + 1}: {profile.label}
+                  {profile.label} · {profile.user.role === 'owner' ? 'Owner' : 'Driver'}
                 </button>
               ))}
             </div>

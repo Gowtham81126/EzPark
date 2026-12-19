@@ -15,7 +15,6 @@ function Navbar() {
     navigate('/login')
   }
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -27,26 +26,26 @@ function Navbar() {
   }, [])
 
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2">
+    <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200">
+      <div className="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-3">
+        <Link to="/main" className="flex items-center gap-2 flex-shrink-0">
           <img src="/images/logo.svg" alt="EzPark" className="h-8 w-auto" />
           <span className="text-xl font-bold text-primary-600 tracking-tight">EzPark</span>
         </Link>
 
-        <div className="flex items-center gap-4">
+        <div className="ml-auto flex items-center gap-3">
           <NotificationCenter />
 
           {/* Name dropdown */}
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setShowDropdown((v) => !v)}
-              className="flex items-center gap-1.5 text-sm text-gray-700 font-medium hover:text-blue-600 transition-colors border border-gray-200 rounded-full px-3 py-1.5"
+              className="flex items-center gap-1.5 text-sm text-gray-700 font-medium hover:text-blue-600 transition-colors border border-gray-200 rounded-full px-2.5 py-1.5"
             >
               <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold flex-shrink-0">
                 {currentUser?.name?.[0]?.toUpperCase() || 'U'}
               </span>
-              {currentUser?.name}
+              <span className="hidden sm:inline max-w-[110px] truncate">{currentUser?.name}</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 className={`h-3.5 w-3.5 text-gray-400 transition-transform ${showDropdown ? 'rotate-180' : ''}`}
@@ -57,7 +56,11 @@ function Navbar() {
             </button>
 
             {showDropdown && (
-              <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-100 rounded-xl shadow-lg py-1 z-50">
+              <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-100 rounded-xl shadow-lg py-1 z-50">
+                <div className="px-4 py-2.5 border-b border-gray-100">
+                  <p className="text-sm font-semibold text-slate-900 truncate">{currentUser?.name}</p>
+                  <p className="text-xs text-slate-500 tabular-nums">+91 {currentUser?.phoneNumber}</p>
+                </div>
                 <Link
                   to="/profile"
                   onClick={() => setShowDropdown(false)}
@@ -68,6 +71,7 @@ function Navbar() {
                   </svg>
                   Profile
                 </Link>
+                <div className="border-t border-gray-100 my-1" />
                 <button
                   onClick={handleLogout}
                   className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors"

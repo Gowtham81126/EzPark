@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { mockParkingSlots, mockNotifications } from '../utils/mockData'
+import { getMaxBookingDuration } from '../utils/timeAvailability'
 import { createBooking, transitionBooking, BookingStatus } from '../utils/bookingStateMachine'
 import { updateSlotAvailability } from '../utils/slotAvailabilityManager'
 import { calculatePaymentBreakdown, formatPaymentAmount } from '../utils/paymentCalculator'
@@ -9,6 +10,34 @@ import { PARKING_CATEGORIES, getParkingCategory, resolveEffectiveHourlyRate } fr
 
 const NOTIFICATIONS_STORAGE_KEY = 'parkeasy_notifications'
 const MAX_NOTIFICATIONS = 100
+
+const hasStorage = () => typeof window !== 'undefined' && typeof localStorage !== 'undefined'
+
+// Session is kept per browser tab (sessionStorage) so a driver and an owner can be signed in
+// side by side, with localStorage as the fallback that restores the last login in a new tab.
+const readSession = (key) => {
+  if (!hasStorage()) return null
+  return sessionStorage.getItem(key) ?? localStorage.getItem(key)
+}
+const writeSession = (key, value) => {
+  if (!hasStorage()) return
+  sessionStorage.setItem(key, value)
+  localStorage.setItem(key, value)
+}
+const clearSession = (key) => {
+  if (!hasStorage()) return
+  sessionStorage.removeItem(key)
+  localStorage.removeItem(key)
+}
+
+const readFreshBooking = (bookingId) => {
+  try {
+    const list = JSON.parse(localStorage.getItem('parkeasy_bookings') || '[]')
+    return list.find((b) => b.id === bookingId) || null
+  } catch {
+    return null
+  }
+}
 
 const loadNotificationsFromStorage = () => {
   try {
@@ -40,6 +69,7 @@ const saveNotificationsToStorage = (notifications) => {
 }
 
 const useStore = create((set, get) => ({
+  ready: false,
   currentUser: null,
   isLoggedIn: false,
   bookings: [],
@@ -49,6 +79,25 @@ const useStore = create((set, get) => ({
   currentTime: Date.now(),
   driverLocation: null,
   watchId: null,
+
+  bootstrap: async () => {
+    get().initializeAuth()
+    await userDatabase.ensureSampleUsers()
+    await userDatabase.ensureSampleParkingSlots()
+    await get().initializeBookings()
+    await get().initializeParkingSlots()
+    get().initializeDriverLocation()
+    get().initializeNotifications()
+    set({ ready: true })
+  },
+
+  updateCurrentUser: (fields) => {
+    const { currentUser } = get()
+    if (!currentUser) return
+    const updated = { ...currentUser, ...fields }
+    writeSession('currentUser', JSON.stringify(updated))
+    set({ currentUser: updated })
+  },
 
   login: async (user) => {
     if (user && user.id) {
@@ -74,8 +123,8 @@ const useStore = create((set, get) => ({
         username: user.name,
         role: userRole,
       }
-      localStorage.setItem('isLoggedIn', 'true')
-      localStorage.setItem('currentUser', JSON.stringify(userWithRole))
+      writeSession('isLoggedIn', 'true')
+      writeSession('currentUser', JSON.stringify(userWithRole))
       
       // Reload bookings, parking slots, and notifications from localStorage on login
       const bookings = await userDatabase.getBookings()
@@ -96,8 +145,8 @@ const useStore = create((set, get) => ({
 
   logout: () => {
     const { currentUser, watchId } = get()
-    localStorage.removeItem('isLoggedIn')
-    localStorage.removeItem('currentUser')
+    clearSession('isLoggedIn')
+    clearSession('currentUser')
     
     // Stop GPS tracking for drivers; keep last known location for owner-side demo
     if (currentUser?.role === 'driver') {
@@ -210,16 +259,20 @@ const useStore = create((set, get) => ({
     }
   },
 
-  // Initialize auth state from localStorage
+  // Initialize auth state from sessionStorage / localStorage
   initializeAuth: () => {
-    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true'
-    const currentUserStr = localStorage.getItem('currentUser')
+    const isLoggedIn = readSession('isLoggedIn') === 'true'
+    const currentUserStr = readSession('currentUser')
+    if (isLoggedIn && currentUserStr && hasStorage()) {
+      sessionStorage.setItem('isLoggedIn', 'true')
+      sessionStorage.setItem('currentUser', currentUserStr)
+    }
     let currentUser = currentUserStr ? JSON.parse(currentUserStr) : null
     
     // Add default role for existing users who don't have it
     if (currentUser && !currentUser.role) {
       currentUser = { ...currentUser, role: 'driver' }
-      localStorage.setItem('currentUser', JSON.stringify(currentUser))
+      writeSession('currentUser', JSON.stringify(currentUser))
     }
     
     set(() => ({
@@ -426,7 +479,7 @@ const useStore = create((set, get) => ({
     })),
 
   // ── Booking actions ──────────────────────────────────────────
-  createBooking: async ({ driverId, ownerId, slotId, durationMinutes = 60, driverLocation = null, slotCount = 1 }) => {
+  createBooking: async ({ driverId, ownerId, slotId, durationMinutes = 60, driverLocation = null, slotCount = 1, vehicleNumber = null, paymentMethod = 'upi' }) => {
     const { addSystemLog, parkingSlots } = get()
     const count = Math.max(1, Math.floor(slotCount) || 1)
 
@@ -466,6 +519,8 @@ const useStore = create((set, get) => ({
     const bookingWithCategory = {
       ...booking,
       parkingCategory: getParkingCategory(slot),
+      vehicleNumber,
+      paymentMethod,
     }
 
     // Persist booking to API
@@ -961,13 +1016,6 @@ const useStore = create((set, get) => ({
         details: { bookingId, slotId: booking.slotId }
       })
 
-      // Free the parking slot
-      const { parkingSlots } = get()
-      const updatedSlots = parkingSlots.map((slot) =>
-        slot.id === booking.slotId ? { ...slot, availability: true } : slot
-      )
-      set({ parkingSlots: updatedSlots })
-
       // Add notification to driver
       const completedSlot = get().parkingSlots.find((s) => s.id === booking.slotId)
       const completedSlotName = completedSlot?.name || booking.slotId
@@ -1007,7 +1055,7 @@ const useStore = create((set, get) => ({
       const gracePeriodEnd = plannedEnd + (5 * 60 * 1000) // 5 min grace after planned end
 
       // Check if 10 minutes before end - notify driver
-      if (booking.status === BookingStatus.ACTIVE && now >= tenMinutesBeforeEnd && now < plannedEnd && !booking.nearEndNotified) {
+      if (booking.status === BookingStatus.ACTIVE && now >= tenMinutesBeforeEnd && now < plannedEnd && !booking.nearEndNotified && !readFreshBooking(booking.id)?.nearEndNotified) {
         addSystemLog({
           type: 'info',
           message: `10-minute warning sent for booking ${booking.id}`,
@@ -1029,47 +1077,51 @@ const useStore = create((set, get) => ({
 
       // Check if at planned end time - transition to OVERSTAYING
       if (now >= plannedEnd && booking.status === BookingStatus.ACTIVE) {
-        const result = transitionBooking(booking.id, BookingStatus.OVERSTAYING)
-        if (result.success) {
-          addSystemLog({
-            type: 'info',
-            message: `Booking ${booking.id} transitioned to OVERSTAYING (time expired)`,
-            details: { bookingId: booking.id }
+        // Another tab may already have moved this booking on; only the first one notifies
+        const fresh = readFreshBooking(booking.id)
+        if (!fresh || fresh.status === BookingStatus.ACTIVE) {
+          transitionBooking(booking.id, BookingStatus.OVERSTAYING).then((result) => {
+            if (!result.success) return
+            addSystemLog({
+              type: 'info',
+              message: `Booking ${booking.id} transitioned to OVERSTAYING (time expired)`,
+              details: { bookingId: booking.id }
+            })
+            addNotification({
+              title: 'Grace Period Started',
+              message: `Your parking time at ${slotName} has ended. Exit within 5 minutes to avoid extra charges.`,
+              type: 'warning',
+              timestamp: new Date().toISOString(),
+              forRole: 'driver',
+              forUserId: booking.driverId,
+              bookingId: booking.id,
+              actionPath: '/my-bookings',
+            })
+            addNotification({
+              title: 'Driver in Grace Period',
+              message: `Booked time ended at ${slotName}. 5-minute grace period started.`,
+              type: 'warning',
+              timestamp: new Date().toISOString(),
+              forRole: 'owner',
+              forUserId: booking.ownerId,
+              bookingId: booking.id,
+              actionPath: '/owner-active',
+            })
+            const withGrace = get().bookings.map((b) =>
+              b.id === booking.id ? { ...b, graceStartTime: new Date(plannedEnd).toISOString() } : b
+            )
+            set({ bookings: withGrace })
+            get().saveBookingsToStorage()
           })
-          addNotification({
-            title: 'Grace Period Started',
-            message: `Your parking time at ${slotName} has ended. Exit within 5 minutes to avoid extra charges.`,
-            type: 'warning',
-            timestamp: new Date().toISOString(),
-            forRole: 'driver',
-            forUserId: booking.driverId,
-            bookingId: booking.id,
-            actionPath: '/my-bookings',
-          })
-          addNotification({
-            title: 'Driver in Grace Period',
-            message: `Booked time ended at ${slotName}. 5-minute grace period started.`,
-            type: 'warning',
-            timestamp: new Date().toISOString(),
-            forRole: 'owner',
-            forUserId: booking.ownerId,
-            bookingId: booking.id,
-            actionPath: '/owner-active',
-          })
-          // Update the booking in our local array with graceStartTime
-          const updatedIdx = updatedBookings.findIndex((b) => b.id === booking.id)
-          if (updatedIdx !== -1) {
-            updatedBookings[updatedIdx] = {
-              ...result.booking,
-              graceStartTime: new Date(plannedEnd).toISOString()
-            }
-          }
-          hasChanges = true
+        } else {
+          get().initializeBookings()
         }
+        // The transition lands asynchronously; pick the remaining checks up on the next tick
+        return
       }
 
       // Check if grace period ended - notify again and start charging
-      if (now >= gracePeriodEnd && !booking.graceEndNotified) {
+      if (now >= gracePeriodEnd && !booking.graceEndNotified && !readFreshBooking(booking.id)?.graceEndNotified) {
         addSystemLog({
           type: 'info',
           message: `Grace period ended for booking ${booking.id}, extra charges apply`,
@@ -1196,11 +1248,13 @@ const useStore = create((set, get) => ({
       updatedBooking.ownerRatings = ratings
       updatedBooking.ownerRating = ratingValue
       updatedBooking.driverHasRated = true
+      if (ratings?.comment) updatedBooking.driverReview = ratings.comment
     } else {
       // Owner is rating the driver
       updatedBooking.driverRatings = ratings
       updatedBooking.driverRating = ratingValue
       updatedBooking.ownerHasRated = true
+      if (ratings?.comment) updatedBooking.ownerReview = ratings.comment
     }
 
     // Update bookings state
@@ -1375,6 +1429,107 @@ const useStore = create((set, get) => ({
       })
       return { success: false, error: result.error }
     }
+  },
+
+  // Driver adds time to a running session before it ends
+  extendBooking: async (bookingId, extraMinutes) => {
+    const { bookings, parkingSlots, addNotification, addSystemLog } = get()
+    const idx = bookings.findIndex((b) => b.id === bookingId)
+    if (idx === -1) return { success: false, error: 'BOOKING_NOT_FOUND', message: 'Booking not found.' }
+    const booking = bookings[idx]
+    if (booking.status !== BookingStatus.ACTIVE || !booking.plannedEndTime) {
+      return { success: false, error: 'INVALID_STATUS', message: 'Only a running session can be extended.' }
+    }
+    const minutes = Math.floor(Number(extraMinutes) || 0)
+    if (minutes < 15) return { success: false, error: 'TOO_SHORT', message: 'Extend by at least 15 minutes.' }
+
+    const slot = parkingSlots.find((s) => s.id === booking.slotId)
+    const currentEnd = new Date(booking.plannedEndTime).getTime()
+    if (slot && slot.availability?.type !== '24/7') {
+      const minutesUntilClose = getMaxBookingDuration(slot)
+      const minutesUntilNewEnd = Math.ceil((currentEnd - Date.now()) / 60000) + minutes
+      if (minutesUntilNewEnd > minutesUntilClose) {
+        return { success: false, error: 'EXCEEDS_HOURS', message: 'That would run past the closing time of this space.' }
+      }
+    }
+
+    const updatedBooking = {
+      ...booking,
+      plannedEndTime: new Date(currentEnd + minutes * 60000).toISOString(),
+      durationMinutes: booking.durationMinutes + minutes,
+      extendedMinutes: (booking.extendedMinutes || 0) + minutes,
+      nearEndNotified: false,
+    }
+    const updated = [...bookings]
+    updated[idx] = updatedBooking
+    set({ bookings: updated })
+    get().saveBookingsToStorage()
+
+    const slotName = slot?.name || booking.slotId
+    addSystemLog({ type: 'action', message: `Booking ${bookingId} extended by ${minutes} min`, details: { bookingId, minutes } })
+    addNotification({
+      title: 'Session Extended',
+      message: `Driver extended their session at ${slotName} by ${minutes} minutes.`,
+      type: 'booking',
+      forRole: 'owner',
+      forUserId: booking.ownerId,
+      bookingId,
+      actionPath: '/owner-active',
+    })
+    addNotification({
+      title: 'Session Extended',
+      message: `Your session at ${slotName} now ends ${minutes} minutes later.`,
+      type: 'success',
+      forRole: 'driver',
+      forUserId: booking.driverId,
+      bookingId,
+      actionPath: '/my-bookings',
+    })
+    return { success: true }
+  },
+
+  // Owner edits an existing listing
+  updateParkingSlotDetails: async (slotId, { name, price, totalSlots, availability, evHourlyRate }) => {
+    const { parkingSlots, addSystemLog } = get()
+    const slot = parkingSlots.find((s) => s.id === slotId)
+    if (!slot) return { success: false, error: 'SLOT_NOT_FOUND', message: 'Space not found.' }
+    const occupied = slot.totalSlots - slot.availableSlots
+    if (totalSlots < occupied) {
+      return { success: false, error: 'BELOW_OCCUPIED', message: `${occupied} slot${occupied === 1 ? ' is' : 's are'} booked right now. Total slots cannot go below that.` }
+    }
+    const fields = {
+      name,
+      address: slot.address === slot.name ? name : slot.address,
+      price,
+      totalSlots,
+      availableSlots: totalSlots - occupied,
+      availability,
+    }
+    if (slot.evCharging && evHourlyRate && evHourlyRate > 0) {
+      fields.evCharging = { ...slot.evCharging, hourlyRate: evHourlyRate }
+    }
+    const updatedSlots = parkingSlots.map((s) => (s.id === slotId ? { ...s, ...fields } : s))
+    set({ parkingSlots: updatedSlots })
+    get().saveParkingSlotsToStorage()
+    await userDatabase.updateParkingSlot(slotId, fields)
+    addSystemLog({ type: 'action', message: `Updated listing ${name}`, details: { slotId } })
+    get().addNotification({
+      title: 'Space Updated',
+      message: `"${name}" was updated. New bookings use the new details.`,
+      type: 'info',
+      forRole: 'owner',
+      forUserId: slot.ownerId,
+      actionPath: '/owner-locations',
+    })
+    return { success: true }
+  },
+
+  // Wipes all prototype data in this browser and restores the demo accounts and listings
+  resetDemoData: async () => {
+    ['parkeasy_users', 'parkeasy_parking_slots', 'parkeasy_bookings', 'parkeasy_notifications', 'parkeasy_driver_location'].forEach((k) => localStorage.removeItem(k))
+    get().logout()
+    set({ driverLocation: null })
+    await get().bootstrap()
   },
 
   toggleSlotAvailability: async (slotId) => {

@@ -4,8 +4,9 @@ import CancelConfirmationModal from './CancelConfirmationModal'
 import ParkingCategoryBadge from './ParkingCategoryBadge'
 import { userDatabase } from '../utils/userDatabase'
 import { bookingSlotCount } from '../utils/bookingGrouper'
+import { PAYMENT_LABELS, formatDuration, formatTime, prettyVehicle } from '../utils/formatters'
 
-function ConfirmedBookingCard({ bookings }) {
+function ConfirmedBookingCard({ bookings, onVerified }) {
   const parkingSlots = useStore((s) => s.parkingSlots)
   const cancelBooking = useStore((s) => s.cancelBooking)
   const ownerVerifyOTP = useStore((s) => s.ownerVerifyOTP)
@@ -41,13 +42,7 @@ function ConfirmedBookingCard({ bookings }) {
     const idToCancel = cancelBookingId
     setCancelBookingId(null)
     if (!idToCancel) return
-    console.log('Cancel confirmed for booking:', idToCancel, 'Status:', BookingStatus.CONFIRMED)
-    const result = await cancelBooking(idToCancel, 'owner_no_show')
-    if (!result.success) {
-      console.error('Cancel failed:', result.error, result.message)
-    } else {
-      console.log('Cancel successful for booking:', idToCancel)
-    }
+    await cancelBooking(idToCancel, 'owner_no_show')
   }
 
   const handleVerifyOTP = async (bookingId) => {
@@ -61,6 +56,9 @@ function ConfirmedBookingCard({ bookings }) {
     if (result.success) {
       setOtpInputs((prev) => ({ ...prev, [bookingId]: '' }))
       setOtpErrors((prev) => ({ ...prev, [bookingId]: '' }))
+      if (bookings.length === 1) {
+        onVerified?.()
+      }
     } else {
       if (result.error === 'INVALID_OTP') {
         setOtpErrors((prev) => ({ ...prev, [bookingId]: 'Invalid OTP. Please try again.' }))
@@ -87,90 +85,108 @@ function ConfirmedBookingCard({ bookings }) {
         </span>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4 mt-5">
-        {/* Left Column: Booking Info */}
-        <div className="flex-1">
-          {/* Driver Details Card */}
-          {driver && (
-            <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-4 mb-5">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-blue-800 mb-3">Driver Details</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <div className="flex flex-col gap-4 mt-5">
+        {driver && (
+          <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-4">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-blue-800 mb-3">Driver Details</h4>
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
                 <div>
                   <p className="text-xs text-blue-600">Name</p>
                   <p className="font-semibold text-slate-900 mt-0.5">{driver.name || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-xs text-blue-600">Phone Number</p>
-                  <p className="font-semibold text-slate-900 mt-0.5">{driver.phoneNumber || 'N/A'}</p>
+                  <p className="font-semibold text-slate-900 mt-0.5 tabular-nums">+91 {driver.phoneNumber || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-xs text-blue-600">Rating</p>
                   <p className="font-semibold text-slate-900 mt-0.5 inline-flex items-center gap-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-amber-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                    {getDriverAverageRating(driverId)}
+                    <span className="text-amber-400">★</span>
+                    {Number(getDriverAverageRating(driverId)) > 0 ? getDriverAverageRating(driverId) : 'New'}
                   </p>
                 </div>
               </div>
-            </div>
-          )}
-
-          {bookings.map((b, idx) => (
-            <div
-              key={b.id}
-              className={idx > 0 ? 'border-t border-slate-200 pt-5 mt-5' : ''}
-            >
-              {bookings.length > 1 && (
-                <p className="text-xs font-semibold text-emerald-700 mb-2.5">
-                  Booking {idx + 1} of {bookings.length} · Confirmed{' '}
-                  {new Date(b.confirmedAt).toLocaleTimeString()}
-                </p>
-              )}
-              {bookings.length === 1 && (
-                <p className="text-xs text-slate-500 mb-2.5">
-                  Confirmed at {new Date(b.confirmedAt).toLocaleTimeString()}
-                </p>
-              )}
-
-              {/* OTP Input - Owner enters driver's OTP */}
-              <div className="bg-slate-50 rounded-xl p-4 mb-3 border border-slate-200/90">
-                <p className="text-sm font-medium text-slate-700 mb-2.5">Enter entry OTP from driver</p>
-                <input
-                  type="text"
-                  placeholder="••••"
-                  value={otpInputs[b.id] || ''}
-                  onChange={(e) => {
-                    setOtpInputs((prev) => ({ ...prev, [b.id]: e.target.value }))
-                    setOtpErrors((prev) => ({ ...prev, [b.id]: '' }))
-                  }}
-                  className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-center text-lg font-mono font-bold tracking-[0.4em] text-slate-900 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  maxLength={4}
-                />
-                {otpErrors[b.id] && (
-                  <p className="text-xs sm:text-sm text-red-600 mt-2 font-medium">{otpErrors[b.id]}</p>
-                )}
-                <button
-                  onClick={() => handleVerifyOTP(b.id)}
-                  className="mt-3 w-full py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-semibold text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              {driver.phoneNumber && (
+                <a
+                  href={`tel:+91${driver.phoneNumber}`}
+                  aria-label={`Call ${driver.name}`}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-blue-200 bg-white text-blue-600 hover:bg-blue-50 transition-colors"
                 >
-                  Verify OTP
-                </button>
-              </div>
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                </a>
+              )}
+            </div>
+          </div>
+        )}
 
-              {/* Cancel Button */}
+        {bookings.map((b, idx) => (
+          <div
+            key={b.id}
+            className={idx > 0 ? 'border-t border-slate-200 pt-5 mt-2 space-y-4' : 'space-y-4'}
+          >
+            <p className="text-xs text-slate-500">
+              {bookings.length > 1 ? `Booking ${idx + 1} of ${bookings.length} · ` : ''}Confirmed at {formatTime(b.confirmedAt)}
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-sm">
+              <div>
+                <p className="text-xs text-slate-500">Booked for</p>
+                <p className="font-semibold text-slate-900 mt-0.5">{formatDuration(b.durationMinutes)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Slots</p>
+                <p className="font-semibold text-slate-900 mt-0.5">{bookingSlotCount(b)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Vehicle</p>
+                <p className="font-semibold text-slate-900 mt-0.5 font-mono">
+                  {b.vehicleNumber ? prettyVehicle(b.vehicleNumber) : 'Not added'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Payment</p>
+                <p className="font-semibold text-slate-900 mt-0.5">{PAYMENT_LABELS[b.paymentMethod ?? 'upi']}</p>
+              </div>
+            </div>
+
+            {/* OTP Input - Owner enters driver's OTP */}
+            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/90">
+              <p className="text-sm font-medium text-slate-700 mb-2.5">Enter entry OTP from driver</p>
+              <input
+                type="text"
+                placeholder="••••"
+                value={otpInputs[b.id] || ''}
+                onChange={(e) => {
+                  setOtpInputs((prev) => ({ ...prev, [b.id]: e.target.value }))
+                  setOtpErrors((prev) => ({ ...prev, [b.id]: '' }))
+                }}
+                className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-center text-lg font-mono font-bold tracking-[0.4em] text-slate-900 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                maxLength={4}
+              />
+              {otpErrors[b.id] && (
+                <p className="text-xs sm:text-sm text-red-600 mt-2 font-medium">{otpErrors[b.id]}</p>
+              )}
               <button
-                onClick={() => handleOpenCancelModal(b.id)}
-                className="w-full py-2.5 rounded-xl text-sm font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white hover:border-red-600 transition-colors"
+                onClick={() => handleVerifyOTP(b.id)}
+                className="mt-3 w-full py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-semibold text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
-                Cancel Booking
+                Verify OTP
               </button>
             </div>
-          ))}
-        </div>
+
+            <button
+              onClick={() => handleOpenCancelModal(b.id)}
+              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white hover:border-red-600 transition-colors"
+            >
+              Cancel Booking
+            </button>
+          </div>
+        ))}
       </div>
 
-      {/* Cancellation Confirmation Modal */}
       <CancelConfirmationModal
         isOpen={cancelBookingId !== null}
         onConfirm={handleConfirmCancel}

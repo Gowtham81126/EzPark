@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 function SlotPhotoGallery({ photos, title, onClose }) {
   const [index, setIndex] = useState(0)
@@ -18,17 +19,17 @@ function SlotPhotoGallery({ photos, title, onClose }) {
   const prev = () => setIndex((i) => (i - 1 + photos.length) % photos.length)
   const next = () => setIndex((i) => (i + 1) % photos.length)
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex justify-center overflow-y-auto p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl overflow-hidden shadow-2xl"
+        className="my-auto bg-white rounded-2xl border border-slate-200 w-full max-w-3xl max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 flex-shrink-0">
           <div>
             <h3 className="font-bold text-slate-900">{title || 'Parking Space Photos'}</h3>
             <p className="text-xs text-slate-500">{index + 1} / {photos.length}</p>
@@ -45,11 +46,19 @@ function SlotPhotoGallery({ photos, title, onClose }) {
         </div>
 
         {/* Image */}
-        <div className="relative bg-slate-900 flex items-center justify-center" style={{ minHeight: '320px' }}>
+        <div
+          className="relative bg-slate-900 flex-1 min-h-0 flex items-center justify-center overflow-hidden"
+          style={{ minHeight: 'min(320px, 42dvh)' }}
+        >
           <img
             src={photos[index]}
             alt={`Photo ${index + 1}`}
-            className="max-h-[60vh] w-full object-contain"
+            className="w-full object-contain"
+            style={{
+              maxHeight: photos.length > 1
+                ? 'min(60dvh, calc(100dvh - 13rem))'
+                : 'min(65dvh, calc(100dvh - 8rem))',
+            }}
           />
           {photos.length > 1 && (
             <>
@@ -77,7 +86,7 @@ function SlotPhotoGallery({ photos, title, onClose }) {
 
         {/* Thumbnails */}
         {photos.length > 1 && (
-          <div className="flex gap-2 px-5 py-3 overflow-x-auto border-t border-slate-100 bg-slate-50">
+          <div className="flex gap-2 px-5 py-3 overflow-x-auto border-t border-slate-100 bg-slate-50 flex-shrink-0">
             {photos.map((src, i) => (
               <button
                 key={i}
@@ -92,7 +101,8 @@ function SlotPhotoGallery({ photos, title, onClose }) {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
