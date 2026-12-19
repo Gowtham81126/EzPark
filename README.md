@@ -82,10 +82,18 @@ The following integrations are planned for the platform and are not yet implemen
 EzPark/
 │
 ├── src/
+│   ├── App.jsx                  # Root component: routes, auth guards, global timers
+│   ├── main.jsx                 # React entry point
+│   ├── index.css                # Global styles / Tailwind directives
+│   │
 │   ├── components/
+│   │   ├── AvailabilityPicker.jsx
 │   │   ├── BookingPanel.jsx
+│   │   ├── BookingProgress.jsx
 │   │   ├── CancelConfirmationModal.jsx
+│   │   ├── CompletionFlow.jsx
 │   │   ├── ConfirmedBookingCard.jsx
+│   │   ├── EditSlotDialog.jsx
 │   │   ├── ErrorBoundary.jsx
 │   │   ├── InvoiceScreen.jsx
 │   │   ├── LocationTabs.jsx
@@ -107,6 +115,7 @@ EzPark/
 │   │   ├── LoginPage.jsx
 │   │   ├── SignupPage.jsx
 │   │   ├── ProfilePage.jsx
+│   │   ├── NotificationsPage.jsx
 │   │   ├── MainScreen.jsx
 │   │   ├── CreateParkingSlotPage.jsx
 │   │   ├── DriverDashboard.jsx
@@ -120,26 +129,36 @@ EzPark/
 │   │   └── OwnerBookingHistoryPage.jsx
 │   │
 │   ├── store/
-│   │   └── useStore.js
+│   │   └── useStore.js          # Zustand store: bookings, slots, users, notifications
 │   │
 │   └── utils/
+│       ├── availabilityFormatter.js
 │       ├── bookingGrouper.js
 │       ├── bookingStateMachine.js
-│       ├── paymentCalculator.js
+│       ├── distanceCalculator.js
+│       ├── formatters.js
+│       ├── mockData.js
+│       ├── notificationHelper.js
 │       ├── overstayCalculator.js
 │       ├── parkingCategories.js
+│       ├── paymentCalculator.js
 │       ├── slotAvailabilityManager.js
 │       ├── timeAvailability.js
-│       ├── availabilityFormatter.js
-│       ├── distanceCalculator.js
-│       ├── notificationHelper.js
-│       ├── userDatabase.js
-│       └── mockData.js
+│       └── userDatabase.js
 │
 ├── public/
+│   ├── favicon.svg / favicon.png
 │   └── images/
-│       └── parking/          # Seeded demo listing photos
+│       ├── bg.png               # Shared page background
+│       ├── logo.svg / logo.png  # App logo
+│       ├── gowtham.jpg          # Demo avatar
+│       └── parking/             # Seeded demo listing photos (parking-1..12)
+│
+├── index.html
 ├── package.json
+├── vite.config.js               # Dev server on port 5000
+├── tailwind.config.js
+├── postcss.config.js
 └── README.md
 ```
 ---
@@ -300,7 +319,7 @@ Open the local URL displayed in your terminal.
 Typically:
 
 ```text
-http://localhost:5173
+http://localhost:5000
 ```
 
 ---
